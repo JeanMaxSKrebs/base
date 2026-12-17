@@ -34,6 +34,8 @@ import entities.itens.comidas.frutas.Fruta;
 import graficos.ItemAnimation;
 import graficos.UI;
 import menu.Inventory;
+import menu.CharacterSelection;
+import entities.CharacterProfile;
 import menu.MenuCarregar;
 import menu.MenuPause;
 import menu.MenuPrincipal;
@@ -102,6 +104,8 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public MenuPause menuPause;
 	public MenuSalvar menuSalvar;
 	public MenuCarregar menuCarregar;
+	public static CharacterSelection characterSelection;
+	public static CharacterProfile pendingCharacterProfile;
 
 	public Inventory inventory;
 	public static boolean openInventory = false;
@@ -167,6 +171,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		menuCarregar = new MenuCarregar();
 		tempo = new Tempo();
 		inventory = new Inventory();
+		characterSelection = new CharacterSelection();
 
 		// Start in-game time counter
 		Tempo.timeStart = System.currentTimeMillis();
@@ -281,6 +286,16 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			}
 			GameSaveManager.tick();
 
+		} else if (gameState.equals("CHARACTER_CREATOR")) {
+			if (characterSelection.isConfirmed()) {
+				pendingCharacterProfile = characterSelection.getProfile();
+				gameState2 = "MENUPRINCIPAL";
+				gameState = "SALVAR";
+				characterSelection = new CharacterSelection();
+			} else if (characterSelection.isCancelled()) {
+				gameState = "MENUPRINCIPAL";
+				characterSelection = new CharacterSelection();
+			}
 		} else if (gameState == "MENUPRINCIPAL") {
 			menuPrincipal.tick();
 		} else if (gameState == "CARREGAR") {
@@ -400,6 +415,8 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			g.drawString("Parabéns você Finalizou o Jogo", WIDTH * getSCALE() / 8, HEIGHT * getSCALE() / 2);
 			if (showMessageGameOver)
 				g.drawString(">> PRESSIONE ENTER <<", WIDTH * getSCALE() / 5, (HEIGHT * getSCALE() / 2) + 96);
+		} else if (gameState.equals("CHARACTER_CREATOR")) {
+			characterSelection.render(g);
 		} else if (gameState == "MENUPRINCIPAL") {
 			menuPrincipal.render(g);
 		} else if (gameState == "CARREGAR") {
@@ -478,6 +495,10 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	}
 
 	public void keyPressed(KeyEvent e) {
+		if ("CHARACTER_CREATOR".equals(gameState)) {
+			characterSelection.keyPressed(e.getKeyCode());
+			return;
+		}
 
 		if (e.getKeyCode() == KeyEvent.VK_UP || e.getKeyCode() == KeyEvent.VK_W) {
 			player.up = true;
