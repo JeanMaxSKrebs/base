@@ -420,35 +420,50 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	}
 
 	public void run() {
+		final long nanosPerTick = 1_000_000_000L / 60L;
 		long lastTime = System.nanoTime();
-		double amountOfTicks = 60.0;
-		double ns = 1000000000 / amountOfTicks;
-		double delta = 0;
+		long accumulator = 0L;
 		int frames = 0;
-		double timer = System.currentTimeMillis();
+		long fpsTimer = System.currentTimeMillis();
 		System.out.println("Jogo Rodando...");
 		requestFocus();
 
 		while (isRunning) {
 			long now = System.nanoTime();
-			delta += (now - lastTime) / ns;
+			long elapsed = now - lastTime;
 			lastTime = now;
-			if (delta >= 1) {
+			accumulator += Math.min(elapsed, nanosPerTick * 5L);
+
+			int updates = 0;
+			while (accumulator >= nanosPerTick && updates < 5 && isRunning) {
 				tick();
+				accumulator -= nanosPerTick;
+				updates++;
+			}
+			if (updates > 0 && isRunning) {
 				render();
 				frames++;
-				delta--;
 			}
 
-			if (System.currentTimeMillis() - timer >= 1000) {
-//				System.out.println("FPS: " + frames);
+			long currentTime = System.currentTimeMillis();
+			if (currentTime - fpsTimer >= 1000L) {
 				FPS = frames;
-
 				frames = 0;
-				timer += 1000;
+				fpsTimer = currentTime;
+			}
+
+			// Evita que o loop consuma um nucleo inteiro sem necessidade.
+			if (accumulator < nanosPerTick) {
+				long sleepNanos = nanosPerTick - accumulator;
+				try {
+					Thread.sleep(sleepNanos / 1_000_000L, (int) (sleepNanos % 1_000_000L));
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+					break;
+				}
 			}
 		}
-		stop();
+		isRunning = false;
 	}
 
 	@Override
@@ -656,16 +671,21 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		return SCALE;
 	}
 
+	private static final Random RANDOM = new Random();
+
 	public static int random(int value) {
-		Random random = new Random();
-		int r = random.nextInt(value);
-		return r;
+		if (value <= 0) {
+			throw new IllegalArgumentException("O limite aleatorio deve ser maior que zero.");
+		}
+		return RANDOM.nextInt(value);
 	}
 
-	// Método random que aceita um intervalo de inteiros
+	// Metodo random que aceita um intervalo inclusivo de inteiros.
 	public static int random(int min, int max) {
-		Random random = new Random();
-		return random.nextInt(max - min + 1) + min;
+		if (max < min) {
+			throw new IllegalArgumentException("Intervalo aleatorio invalido: " + min + " ate " + max);
+		}
+		return min + RANDOM.nextInt(max - min + 1);
 	}
 
 }
