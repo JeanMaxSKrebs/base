@@ -89,11 +89,6 @@ public class Player extends Entity implements Serializable {
 	private int temporaryAnimation = -1;
 	private boolean moved;
 
-	private transient BufferedImage[] ocioso;
-	private transient BufferedImage[] rightPlayer;
-	private transient BufferedImage[] leftPlayer;
-	private transient BufferedImage[] downPlayer;
-	private transient BufferedImage[] upPlayer;
 
 	public double life = 100;
 	public static double minLife = 0;
@@ -313,6 +308,9 @@ public class Player extends Entity implements Serializable {
 		} else if (temporaryAnimationTicks > 0) {
 			nextAnimation = temporaryAnimation;
 			temporaryAnimationTicks--;
+			if (temporaryAnimationTicks == 0) {
+				temporaryAnimation = -1;
+			}
 		} else if (moved) {
 			nextAnimation = run ? ANIM_RUN : ANIM_WALK;
 		} else {
