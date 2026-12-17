@@ -44,6 +44,9 @@ public class MenuSalvar extends Menu {
 
 			if (currentOption < 3) {
 				GameSaveManager.setSlot(currentOption + 1);
+				if ("MENUPRINCIPAL".equals(Game.gameState2) && Game.pendingCharacterProfile != null) {
+					Game.player.setCharacterProfile(Game.pendingCharacterProfile);
+				}
 				GameSaveManager.checkAndInitializeSaveLoads();
 				MenuSalvarFunctions.OptionPaneLanguage();
 				
