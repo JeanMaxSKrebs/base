@@ -15,6 +15,7 @@ import java.util.Iterator;
 import base.Game;
 import base.save.GameSaveManager;
 import entities.Player;
+import menu.CharacterSelection;
 import world.World;
 
 public class MenuPrincipal extends Menu {
@@ -52,7 +53,8 @@ public class MenuPrincipal extends Menu {
 
 			if (options[currentOption].getNomePortugues() == "Novo Jogo") {
 				GameSaveManager.checkAndInitializeSaveNames();
-				Game.gameState = "SALVAR";
+				Game.characterSelection = new CharacterSelection();
+				Game.gameState = "CHARACTER_CREATOR";
 				Game.gameState2 = "MENUPRINCIPAL";
 
 			} else if (options[currentOption].getNomePortugues() == "Carregar") {
