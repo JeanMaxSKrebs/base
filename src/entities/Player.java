@@ -90,6 +90,65 @@ public class Player extends Entity implements Serializable {
 	private boolean moved;
 
 
+	// Aparencia e estado corporal do sobrevivente (serializados junto ao save).
+	private CharacterProfile characterProfile = new CharacterProfile();
+	private String[] bodyInjuries = new String[6]; // cabeca, tronco, braco E/D, perna E/D
+	private boolean[] bodyBandages = new boolean[6];
+	private int cleanliness = 100; // 100 = limpo; 0 = totalmente sujo
+	private boolean infected;
+
+	public CharacterProfile getCharacterProfile() {
+		if (characterProfile == null) characterProfile = new CharacterProfile();
+		return characterProfile;
+	}
+
+	public void setCharacterProfile(CharacterProfile profile) {
+		characterProfile = profile == null ? new CharacterProfile() : new CharacterProfile(profile);
+	}
+
+	public void setBodyInjury(int bodyPart, String injury) {
+		checkBodyPart(bodyPart);
+		bodyInjuries[bodyPart] = injury == null ? null : injury.trim().toUpperCase();
+	}
+
+	public String getBodyInjury(int bodyPart) {
+		checkBodyPart(bodyPart);
+		return bodyInjuries[bodyPart];
+	}
+
+	public void applyBandage(int bodyPart) {
+		checkBodyPart(bodyPart);
+		bodyBandages[bodyPart] = true;
+	}
+
+	public void removeBandage(int bodyPart) {
+		checkBodyPart(bodyPart);
+		bodyBandages[bodyPart] = false;
+	}
+
+	public boolean hasBandage(int bodyPart) {
+		checkBodyPart(bodyPart);
+		return bodyBandages[bodyPart];
+	}
+
+	public void addDirt(int amount) {
+		cleanliness = Math.max(0, Math.min(100, cleanliness - Math.max(0, amount)));
+	}
+
+	public void clean(int amount) {
+		cleanliness = Math.max(0, Math.min(100, cleanliness + Math.max(0, amount)));
+	}
+
+	public int getCleanliness() { return cleanliness; }
+	public void setInfected(boolean value) { infected = value; }
+	public boolean isInfected() { return infected; }
+
+	private void checkBodyPart(int bodyPart) {
+		if (bodyPart < 0 || bodyPart >= 6) {
+			throw new IllegalArgumentException("Parte do corpo invalida: " + bodyPart);
+		}
+	}
+
 	public double life = 100;
 	public static double minLife = 0;
 	public static double maxLife = 100;
