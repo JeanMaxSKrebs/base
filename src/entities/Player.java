@@ -76,10 +76,11 @@ public class Player extends Entity implements Serializable {
 		{ 47, 106, 163, 216, 269, 321 },   // Frente
 		{ 374, 426, 478, 531, 582, 634 },  // Direita
 		{ 687, 738, 791, 843, 895, 947 },  // Costas
-		{ 989, 1041, 1093, 1145, 1197, 1230 } // Esquerda
+		{ 989, 1041, 1093, 1145, 1197, 1222 } // Esquerda
 	};
 	private static final int[] SPRITE_COLUMN_CENTERS = { 242, 320, 398, 476, 554, 632, 710 };
 	private transient BufferedImage[][][] playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
+	private transient BufferedImage sourcePlayerSheet;
 	private int animation = ANIM_IDLE;
 	private int animationFrame = 0;
 	private int animationCounter = 0;
@@ -245,6 +246,7 @@ public class Player extends Entity implements Serializable {
 		frutasColetadas = new ArrayList<>();
 		setComidasColetadas(new ArrayList<>());
 
+		sourcePlayerSheet = Game.spritesheet_Player.getSprite(0, 0, 1254, 1254);
 		carregarSpritesJogador();
 
 	}
@@ -264,8 +266,7 @@ public class Player extends Entity implements Serializable {
 	}
 
 	private BufferedImage recortarSprite(int x, int y) {
-		BufferedImage sheet = Game.spritesheet_Player.getSprite(0, 0,
-				Game.spritesheet_Player.getWidth(), Game.spritesheet_Player.getHeight());
+		BufferedImage sheet = sourcePlayerSheet;
 		if (x < 0 || y < 0 || x + SPRITE_FRAME_SIZE > sheet.getWidth()
 				|| y + SPRITE_FRAME_SIZE > sheet.getHeight()) {
 			throw new IllegalArgumentException("Coordenada de sprite fora da folha: " + x + "," + y);
@@ -297,10 +298,12 @@ public class Player extends Entity implements Serializable {
 	}
 
 	private void setTemporaryAnimation(int anim, int ticks) {
+		if (temporaryAnimation != anim) {
+			animationFrame = 0;
+			animationCounter = 0;
+		}
 		temporaryAnimation = anim;
 		temporaryAnimationTicks = ticks;
-		animationFrame = 0;
-		animationCounter = 0;
 	}
 
 	private void updatePlayerAnimation() {
