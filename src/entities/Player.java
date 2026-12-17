@@ -2,8 +2,6 @@ package entities;
 
 import java.awt.Color;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -65,12 +63,10 @@ public class Player extends Entity implements Serializable {
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
 
-	private static final int FRAME_SIZE = 112;
-	private static final int FRAMES_MOVIMENTO = 10;
-	private int qtdSprites = FRAMES_MOVIMENTO;
-	private int frames = 0, maxFrames = 8, index = 0, maxIndex = (qtdSprites - 1);
-	private int qtdSpritesOcioso = 1;
-	private int framesOcioso = 0, maxFramesOcioso = 30, indexOcioso = 0, maxIndexOcioso = (qtdSpritesOcioso - 1);
+	private int qtdSprites = 4;
+	private int frames = 0, maxFrames = 20, index = 0, maxIndex = (qtdSprites - 1);
+	private int qtdSpritesOcioso = 4;
+	private int framesOcioso = 0, maxFramesOcioso = 20, indexOcioso = 0, maxIndexOcioso = (qtdSpritesOcioso - 1);
 	private boolean moved;
 
 	private transient BufferedImage[] ocioso;
@@ -236,26 +232,25 @@ public class Player extends Entity implements Serializable {
 		downPlayer = new BufferedImage[qtdSprites];
 		ocioso = new BufferedImage[qtdSpritesOcioso];
 
-		// A folha nova usa uma grade de 10 colunas por quadro (112x112).
-		// Linhas: frente (0), lateral (1) e costas (3).
 		for (int i = 0; i < qtdSprites; i++) {
-			downPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 0 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
-			leftPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 1 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
-			rightPlayer[i] = espelharHorizontal(leftPlayer[i]);
-			upPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 3 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
+			leftPlayer[i] = Game.spritesheet_Player.getSprite((i * 112), 112 * left_dir, 112, 112);
 		}
-		// Parado: primeiro quadro frontal, sem animacao de caminhada.
-		ocioso[0] = Game.spritesheet_Player.getSprite(0, 0, FRAME_SIZE, FRAME_SIZE);
-	}
 
-	private BufferedImage espelharHorizontal(BufferedImage original) {
-		BufferedImage espelhada = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g2 = espelhada.createGraphics();
-		AffineTransform transform = AffineTransform.getScaleInstance(-1, 1);
-		transform.translate(-original.getWidth(), 0);
-		g2.drawImage(original, transform, null);
-		g2.dispose();
-		return espelhada;
+		for (int i = 0; i < qtdSprites; i++) {
+			rightPlayer[i] = Game.spritesheet_Player.getSprite((i * 112), 112 * right_dir, 112, 112);
+		}
+		for (int i = 0; i < qtdSprites; i++) {
+			upPlayer[i] = Game.spritesheet_Player.getSprite((i * 112), 112 * up_dir, 112, 112);
+		}
+
+		for (int i = 0; i < qtdSprites; i++) {
+			downPlayer[i] = Game.spritesheet_Player.getSprite((i * 112), 112 * down_dir, 112, 112);
+		}
+
+		for (int i = 0; i < qtdSpritesOcioso; i++) {
+			ocioso[i] = Game.spritesheet_Player.getSprite((i * 112), 112 * dirNone, 112, 112);
+		}
+
 	}
 
 	private void updateSpeed() {
