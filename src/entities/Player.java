@@ -64,12 +64,28 @@ public class Player extends Entity implements Serializable {
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
 
-	private static final int FRAME_SIZE = 112;
-	private static final int FRAMES_MOVIMENTO = 10;
-	private int qtdSprites = FRAMES_MOVIMENTO;
-	private int frames = 0, maxFrames = 6, index = 0, maxIndex = (qtdSprites - 1);
-	private int qtdSpritesOcioso = 1;
-	private int framesOcioso = 0, maxFramesOcioso = 30, indexOcioso = 0, maxIndexOcioso = (qtdSpritesOcioso - 1);
+	private static final int SPRITE_FRAME_SIZE = 64;
+	private static final int SPRITE_COLUMNS = 7;
+	private static final int ANIM_IDLE = 0;
+	private static final int ANIM_WALK = 1;
+	private static final int ANIM_RUN = 2;
+	private static final int ANIM_ATTACK = 3;
+	private static final int ANIM_HURT = 4;
+	private static final int ANIM_DEATH = 5;
+	private static final int[][] SPRITE_ROW_CENTERS = {
+		{ 47, 106, 163, 216, 269, 321 },   // Frente
+		{ 374, 426, 478, 531, 582, 634 },  // Direita
+		{ 687, 738, 791, 843, 895, 947 },  // Costas
+		{ 989, 1041, 1093, 1145, 1197, 1230 } // Esquerda
+	};
+	private static final int[] SPRITE_COLUMN_CENTERS = { 242, 320, 398, 476, 554, 632, 710 };
+	private transient BufferedImage[][][] playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
+	private int animation = ANIM_IDLE;
+	private int animationFrame = 0;
+	private int animationCounter = 0;
+	private int animationDelay = 7;
+	private int temporaryAnimationTicks = 0;
+	private int temporaryAnimation = -1;
 	private boolean moved;
 
 	private transient BufferedImage[] ocioso;
@@ -229,32 +245,96 @@ public class Player extends Entity implements Serializable {
 		frutasColetadas = new ArrayList<>();
 		setComidasColetadas(new ArrayList<>());
 
-		rightPlayer = new BufferedImage[qtdSprites];
-		leftPlayer = new BufferedImage[qtdSprites];
-		upPlayer = new BufferedImage[qtdSprites];
-		downPlayer = new BufferedImage[qtdSprites];
-		ocioso = new BufferedImage[qtdSpritesOcioso];
+		carregarSpritesJogador();
 
-		// Spritesheet_Player: grade uniforme de 10 colunas x 8 linhas,
-		// cada quadro mede 112x112. Linhas usadas:
-		// 0 = frente, 1 = lateral, 3 = costas.
-		for (int i = 0; i < qtdSprites; i++) {
-			downPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 0 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
-			leftPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 1 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
-			rightPlayer[i] = espelharHorizontal(leftPlayer[i]);
-			upPlayer[i] = Game.spritesheet_Player.getSprite(i * FRAME_SIZE, 3 * FRAME_SIZE, FRAME_SIZE, FRAME_SIZE);
+	}
+
+	private void carregarSpritesJogador() {
+		// A folha enviada tem 4 blocos de direção e 6 linhas de animação.
+		// Cada sequência possui 7 poses; as coordenadas são centros dos quadros.
+		for (int direcao = 0; direcao < 4; direcao++) {
+			for (int anim = 0; anim < 6; anim++) {
+				for (int frame = 0; frame < SPRITE_COLUMNS; frame++) {
+					int x = SPRITE_COLUMN_CENTERS[frame] - SPRITE_FRAME_SIZE / 2;
+					int y = SPRITE_ROW_CENTERS[direcao][anim] - SPRITE_FRAME_SIZE / 2;
+					playerSprites[direcao][anim][frame] = recortarSprite(x, y);
+				}
+			}
 		}
-		ocioso[0] = downPlayer[0];
-
 	}
 
-	private BufferedImage espelharHorizontal(BufferedImage original) {
-		BufferedImage espelhada = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g2 = espelhada.createGraphics();
-		g2.drawImage(original, original.getWidth(), 0, -original.getWidth(), original.getHeight(), null);
-		g2.dispose();
-		return espelhada;
+	private BufferedImage recortarSprite(int x, int y) {
+		BufferedImage sheet = Game.spritesheet_Player.getSprite(0, 0,
+				Game.spritesheet_Player.getWidth(), Game.spritesheet_Player.getHeight());
+		if (x < 0 || y < 0 || x + SPRITE_FRAME_SIZE > sheet.getWidth()
+				|| y + SPRITE_FRAME_SIZE > sheet.getHeight()) {
+			throw new IllegalArgumentException("Coordenada de sprite fora da folha: " + x + "," + y);
+		}
+		BufferedImage frame = new BufferedImage(SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE, BufferedImage.TYPE_INT_ARGB);
+		for (int py = 0; py < SPRITE_FRAME_SIZE; py++) {
+			for (int px = 0; px < SPRITE_FRAME_SIZE; px++) {
+				int rgb = sheet.getRGB(x + px, y + py);
+				int red = (rgb >> 16) & 0xff;
+				int green = (rgb >> 8) & 0xff;
+				int blue = rgb & 0xff;
+				// A imagem de referência tem fundo preto sólido; converte apenas o preto
+				// quase puro em transparência, preservando os contornos escuros do robô.
+				if (red <= 8 && green <= 8 && blue <= 8) {
+					frame.setRGB(px, py, 0x00000000);
+				} else {
+					frame.setRGB(px, py, rgb | 0xff000000);
+				}
+			}
+		}
+		return frame;
 	}
+
+	private int getSpriteDirection() {
+		if (dir == right_dir) return 1;
+		if (dir == up_dir) return 2;
+		if (dir == left_dir) return 3;
+		return 0;
+	}
+
+	private void setTemporaryAnimation(int anim, int ticks) {
+		temporaryAnimation = anim;
+		temporaryAnimationTicks = ticks;
+		animationFrame = 0;
+		animationCounter = 0;
+	}
+
+	private void updatePlayerAnimation() {
+		int nextAnimation;
+		if (life <= minLife) {
+			nextAnimation = ANIM_DEATH;
+		} else if (temporaryAnimationTicks > 0) {
+			nextAnimation = temporaryAnimation;
+			temporaryAnimationTicks--;
+		} else if (moved) {
+			nextAnimation = run ? ANIM_RUN : ANIM_WALK;
+		} else {
+			nextAnimation = ANIM_IDLE;
+		}
+
+		if (nextAnimation != animation) {
+			animation = nextAnimation;
+			animationFrame = 0;
+			animationCounter = 0;
+		}
+
+		animationDelay = animation == ANIM_RUN ? 4 : animation == ANIM_ATTACK ? 5
+				: animation == ANIM_DEATH ? 8 : animation == ANIM_IDLE ? 12 : 7;
+		animationCounter++;
+		if (animationCounter >= animationDelay) {
+			animationCounter = 0;
+			if (animation == ANIM_DEATH) {
+				animationFrame = Math.min(animationFrame + 1, SPRITE_COLUMNS - 1);
+			} else {
+				animationFrame = (animationFrame + 1) % SPRITE_COLUMNS;
+			}
+		}
+	}
+
 
 	private void updateSpeed() {
 		boolean hasBagpack = Game.player.hasBagpack;
@@ -273,6 +353,7 @@ public class Player extends Entity implements Serializable {
 	}
 
 	public boolean beingAttacked(int dano) {
+		setTemporaryAnimation(ANIM_HURT, 14);
 		int danoReal = danoRecebido(dano);
 
 		if (danoReal > 0) {
@@ -289,6 +370,7 @@ public class Player extends Entity implements Serializable {
 	public boolean iamDead() {
 		if (life <= minLife) {
 			life = minLife;
+			setTemporaryAnimation(ANIM_DEATH, 999999);
 			Game.gameState = "GAME_OVER";
 			return true;
 		}
@@ -647,6 +729,7 @@ public class Player extends Entity implements Serializable {
 		}
 
 		if (atirar) {
+			setTemporaryAnimation(ANIM_ATTACK, 18);
 			atirar = false;
 			if (balas > 0) {
 //					System.out.println("teste balas");
@@ -932,55 +1015,20 @@ public class Player extends Entity implements Serializable {
 			}
 		}
 
-		// Atualiza a animação também quando o jogador se move na diagonal.
-		if (moved) {
-			frames++;
-			if (frames >= maxFrames) {
-				frames = 0;
-				index = (index + 1) % qtdSprites;
-			}
-		} else {
-			frames = 0;
-			index = 0;
-			framesOcioso++;
-			if (framesOcioso >= maxFramesOcioso) {
-				framesOcioso = 0;
-				indexOcioso = (indexOcioso + 1) % qtdSpritesOcioso;
-			}
-		}
+		updatePlayerAnimation();
 	}
 	public void render(Graphics g) {
-		if (dir == right_dir) {
-			g.drawImage(rightPlayer[index], this.getX() - Camera.x, this.getY() - Camera.y, null);
-			if (hasBagpack) {
-				g.drawImage(BagPack.getSpritesBackpack(1), this.getX() - Camera.x, this.getY() - Camera.y, null);
-			}
-		} else if (dir == left_dir) {
-			g.drawImage(leftPlayer[index], this.getX() - Camera.x, this.getY() - Camera.y, null);
-			if (hasBagpack) {
-				g.drawImage(BagPack.getSpritesBackpack(2), this.getX() - Camera.x, this.getY() - Camera.y, null);
-			}
-		} else if (dir == up_dir) {
-			g.drawImage(upPlayer[index], this.getX() - Camera.x, this.getY() - Camera.y, null);
-			if (hasBagpack) {
-				g.drawImage(BagPack.getSpritesBackpack(3), this.getX() - Camera.x, this.getY() - Camera.y, null);
-			}
-		} else if (dir == down_dir) {
-			g.drawImage(downPlayer[index], this.getX() - Camera.x, this.getY() - Camera.y, null);
-		}
+		int direction = getSpriteDirection();
+		BufferedImage sprite = playerSprites[direction][animation][animationFrame];
+		int drawX = this.getX() - Camera.x;
+		int drawY = this.getY() - Camera.y;
+		g.drawImage(sprite, drawX, drawY, this.getWidth(), this.getHeight(), null);
 
-		if (dir == dirNone) {
-			g.drawImage(ocioso[index], this.getX() - Camera.x, this.getY() - Camera.y, null);
+		if (hasBagpack && direction != 0) {
+			int backpackDirection = direction == 1 ? 1 : direction == 3 ? 2 : 3;
+			g.drawImage(BagPack.getSpritesBackpack(backpackDirection), drawX, drawY, null);
 		}
-////		// Desenha a caixa delimitadora
-//		g.setColor(Color.pink);
-//		g.fillRect(this.getX() + maskx - Camera.x, this.getY() + masky - Camera.y, mwidth, mheight);
-////
-////		// Desenha a borda da caixa delimitadora
-//		g.setColor(Color.orange);
-//		g.drawRect(this.getX() + maskx - Camera.x, this.getY() + masky - Camera.y, mwidth, mheight);
 	}
-	
 
 	private void setHasBagpack(boolean hasBagpack) {
 		this.hasBagpack = hasBagpack;
