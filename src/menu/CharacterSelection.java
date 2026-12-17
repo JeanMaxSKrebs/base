@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 
 import base.Game;
@@ -108,7 +107,7 @@ public class CharacterSelection {
         Color[] skin = {
             new Color(246, 205, 166), new Color(224, 174, 128),
             new Color(190, 132, 91), new Color(145, 91, 62),
-            new Color(105, 67, 49), new Color( seventy(),  fifty(),  forty())
+            new Color(105, 67, 49), new Color(70, 50, 40)
         };
         Color[] hair = {
             new Color(55, 35, 25), new Color(105, 65, 35), new Color(190, 145, 70),
@@ -147,7 +146,4 @@ public class CharacterSelection {
         g.fillRect(centerX + 1, top + 220, 20, 10);
     }
 
-    private int seventy() { return 70; }
-    private int fifty() { return 50; }
-    private int forty() { return 40; }
 }
