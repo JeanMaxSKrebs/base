@@ -64,21 +64,18 @@ public class Player extends Entity implements Serializable {
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
 
-	private static final int SPRITE_FRAME_SIZE = 64;
-	private static final int SPRITE_COLUMNS = 7;
+	// spritesheet_Player.png atual: grade 4x4 no canto superior esquerdo.
+	// Cada quadro mede 112x112; as linhas são frente, direita, esquerda e costas.
+	private static final int SPRITE_FRAME_SIZE = 112;
+	private static final int SPRITE_COLUMNS = 4;
 	private static final int ANIM_IDLE = 0;
 	private static final int ANIM_WALK = 1;
 	private static final int ANIM_RUN = 2;
 	private static final int ANIM_ATTACK = 3;
 	private static final int ANIM_HURT = 4;
 	private static final int ANIM_DEATH = 5;
-	private static final int[][] SPRITE_ROW_CENTERS = {
-		{ 47, 106, 163, 216, 269, 321 },   // Frente
-		{ 374, 426, 478, 531, 582, 634 },  // Direita
-		{ 687, 738, 791, 843, 895, 947 },  // Costas
-		{ 989, 1041, 1093, 1145, 1197, 1222 } // Esquerda
-	};
-	private static final int[] SPRITE_COLUMN_CENTERS = { 242, 320, 398, 476, 554, 632, 710 };
+	private static final int[] SPRITE_ROW_STARTS = { 112, 224, 336, 448 };
+	private static final int[] SPRITE_COLUMN_STARTS = { 0, 112, 224, 336 };
 	private transient BufferedImage[][][] playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
 	private transient BufferedImage sourcePlayerSheet;
 	private int animation = ANIM_IDLE;
@@ -307,19 +304,20 @@ public class Player extends Entity implements Serializable {
 		frutasColetadas = new ArrayList<>();
 		setComidasColetadas(new ArrayList<>());
 
-		sourcePlayerSheet = Game.spritesheet_Player.getSprite(0, 0, 1254, 1254);
+		sourcePlayerSheet = Game.spritesheet_Player.getSprite(0, 0, 896, 896);
 		carregarSpritesJogador();
 
 	}
 
 	private void carregarSpritesJogador() {
-		// A folha enviada tem 4 blocos de direção e 6 linhas de animação.
-		// Cada sequência possui 7 poses; as coordenadas são centros dos quadros.
+		// A imagem atual possui 4 direcoes x 4 quadros.
+		// Ela ainda nao possui folhas separadas para ataque, ferido ou morte;
+		// por isso essas animacoes reutilizam os quadros direcionais disponiveis.
 		for (int direcao = 0; direcao < 4; direcao++) {
 			for (int anim = 0; anim < 6; anim++) {
 				for (int frame = 0; frame < SPRITE_COLUMNS; frame++) {
-					int x = SPRITE_COLUMN_CENTERS[frame] - SPRITE_FRAME_SIZE / 2;
-					int y = SPRITE_ROW_CENTERS[direcao][anim] - SPRITE_FRAME_SIZE / 2;
+					int x = SPRITE_COLUMN_STARTS[frame];
+					int y = SPRITE_ROW_STARTS[direcao];
 					playerSprites[direcao][anim][frame] = recortarSprite(x, y);
 				}
 			}
@@ -353,9 +351,9 @@ public class Player extends Entity implements Serializable {
 
 	private int getSpriteDirection() {
 		if (dir == right_dir) return 1;
-		if (dir == up_dir) return 2;
-		if (dir == left_dir) return 3;
-		return 0;
+		if (dir == up_dir) return 3;   // costas
+		if (dir == left_dir) return 2; // lado esquerdo
+		return 0;                      // frente
 	}
 
 	private void setTemporaryAnimation(int anim, int ticks) {
@@ -394,7 +392,9 @@ public class Player extends Entity implements Serializable {
 		animationCounter++;
 		if (animationCounter >= animationDelay) {
 			animationCounter = 0;
-			if (animation == ANIM_DEATH) {
+			if (animation == ANIM_IDLE) {
+				animationFrame = 0;
+			} else if (animation == ANIM_DEATH) {
 				animationFrame = Math.min(animationFrame + 1, SPRITE_COLUMNS - 1);
 			} else {
 				animationFrame = (animationFrame + 1) % SPRITE_COLUMNS;
