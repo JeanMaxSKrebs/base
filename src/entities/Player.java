@@ -277,6 +277,13 @@ public class Player extends Entity implements Serializable {
 	//serialização de arrays ler 
     private void readObject(ObjectInputStream ois) throws IOException, ClassNotFoundException {
         ois.defaultReadObject(); // Desserializa os campos não-transientes
+        if (characterProfile == null) characterProfile = new CharacterProfile();
+        if (bodyInjuries == null) {
+            bodyInjuries = new String[6];
+            bodyBandages = new boolean[6];
+            cleanliness = 100;
+        }
+        if (bodyBandages == null) bodyBandages = new boolean[6];
         int itensSize = ois.readInt();
         itensColetados = new ArrayList<>(itensSize);
         for (int i = 0; i < itensSize; i++) {
