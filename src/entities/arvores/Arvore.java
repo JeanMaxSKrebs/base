@@ -73,9 +73,7 @@ public abstract class Arvore extends Entity {
 	}
 
 	public void render(Graphics g) {
+		// Desenha somente o sprite; a hitbox vermelha era apenas debug.
 		g.drawImage(sprite, this.getX() - Camera.x, this.getY() - Camera.y, null);
-
-		g.setColor(Color.red);
-		g.fillRect(this.getX() + maskx - Camera.x, this.getY() + masky - Camera.y, mwidth, mheight);
 	}
 }
