@@ -3,8 +3,10 @@ package entities;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.BasicStroke;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import javax.imageio.ImageIO;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
@@ -64,10 +66,12 @@ public class Player extends Entity implements Serializable {
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
 
-	// spritesheet_Player.png atual: grade 4x4 no canto superior esquerdo.
-	// Cada quadro mede 112x112; as linhas são frente, direita, esquerda e costas.
-	private static final int SPRITE_FRAME_SIZE = 112;
-	private static final int SPRITE_COLUMNS = 4;
+	// perso_runtime.png: 7 quadros por direcao, 48x72 cada.
+	// Linhas 0-3: parado (frente, direita, costas, esquerda).
+	// Linhas 4-7: andando (frente, direita, costas, esquerda).
+	private static final int SPRITE_FRAME_WIDTH = 48;
+	private static final int SPRITE_FRAME_HEIGHT = 72;
+	private static final int SPRITE_COLUMNS = 7;
 	private static final int ANIM_IDLE = 0;
 	private static final int ANIM_WALK = 1;
 	private static final int ANIM_RUN = 2;
@@ -304,55 +308,44 @@ public class Player extends Entity implements Serializable {
 		frutasColetadas = new ArrayList<>();
 		setComidasColetadas(new ArrayList<>());
 
-		sourcePlayerSheet = Game.spritesheet_Player.getSprite(0, 0, 896, 896);
+		try {
+			java.net.URL spriteUrl = Player.class.getResource("/perso_runtime.png");
+			if (spriteUrl == null) {
+				throw new IllegalStateException("Arquivo res/perso_runtime.png nao encontrado. Copie perso_runtime.png para a pasta res.");
+			}
+			sourcePlayerSheet = ImageIO.read(spriteUrl);
+			if (sourcePlayerSheet == null || sourcePlayerSheet.getWidth() < 336 || sourcePlayerSheet.getHeight() < 576) {
+				throw new IllegalStateException("perso_runtime.png invalido: esperado pelo menos 336x576 pixels.");
+			}
+		} catch (IOException e) {
+			throw new IllegalStateException("Nao foi possivel carregar perso_runtime.png", e);
+		}
 		carregarSpritesJogador();
 
 	}
 
 	private void carregarSpritesJogador() {
-		// A imagem atual possui 4 direcoes x 4 quadros.
-		// Ela ainda nao possui folhas separadas para ataque, ferido ou morte;
-		// por isso essas animacoes reutilizam os quadros direcionais disponiveis.
 		for (int direcao = 0; direcao < 4; direcao++) {
 			for (int anim = 0; anim < 6; anim++) {
+				// A folha possui animacao de parado e andando. Corrida usa a mesma
+				// sequencia de caminhada em velocidade maior; estados especiais usam
+				// a sequencia de movimento ate termos quadros proprios.
+				int linhaAnimacao = anim == ANIM_IDLE ? 0 : 1;
+				int linha = linhaAnimacao * 4 + direcao;
 				for (int frame = 0; frame < SPRITE_COLUMNS; frame++) {
-					int x = SPRITE_COLUMN_STARTS[frame];
-					int y = SPRITE_ROW_STARTS[direcao];
-					playerSprites[direcao][anim][frame] = recortarSprite(x, y);
+					int x = frame * SPRITE_FRAME_WIDTH;
+					int y = linha * SPRITE_FRAME_HEIGHT;
+					playerSprites[direcao][anim][frame] = sourcePlayerSheet.getSubimage(
+							x, y, SPRITE_FRAME_WIDTH, SPRITE_FRAME_HEIGHT);
 				}
 			}
 		}
-	}
-
-	private BufferedImage recortarSprite(int x, int y) {
-		BufferedImage sheet = sourcePlayerSheet;
-		if (x < 0 || y < 0 || x + SPRITE_FRAME_SIZE > sheet.getWidth()
-				|| y + SPRITE_FRAME_SIZE > sheet.getHeight()) {
-			throw new IllegalArgumentException("Coordenada de sprite fora da folha: " + x + "," + y);
-		}
-		BufferedImage frame = new BufferedImage(SPRITE_FRAME_SIZE, SPRITE_FRAME_SIZE, BufferedImage.TYPE_INT_ARGB);
-		for (int py = 0; py < SPRITE_FRAME_SIZE; py++) {
-			for (int px = 0; px < SPRITE_FRAME_SIZE; px++) {
-				int rgb = sheet.getRGB(x + px, y + py);
-				int red = (rgb >> 16) & 0xff;
-				int green = (rgb >> 8) & 0xff;
-				int blue = rgb & 0xff;
-				// A imagem de referência tem fundo preto sólido; converte apenas o preto
-				// quase puro em transparência, preservando os contornos escuros do robô.
-				if (red <= 8 && green <= 8 && blue <= 8) {
-					frame.setRGB(px, py, 0x00000000);
-				} else {
-					frame.setRGB(px, py, rgb | 0xff000000);
-				}
-			}
-		}
-		return frame;
 	}
 
 	private int getSpriteDirection() {
 		if (dir == right_dir) return 1;
-		if (dir == up_dir) return 3;   // costas
-		if (dir == left_dir) return 2; // lado esquerdo
+		if (dir == up_dir) return 2;   // costas
+		if (dir == left_dir) return 3; // esquerda
 		return 0;                      // frente
 	}
 
@@ -387,8 +380,8 @@ public class Player extends Entity implements Serializable {
 			animationCounter = 0;
 		}
 
-		animationDelay = animation == ANIM_RUN ? 4 : animation == ANIM_ATTACK ? 5
-				: animation == ANIM_DEATH ? 8 : animation == ANIM_IDLE ? 12 : 7;
+		animationDelay = animation == ANIM_RUN ? 3 : animation == ANIM_ATTACK ? 5
+				: animation == ANIM_DEATH ? 9 : animation == ANIM_IDLE ? 14 : 7;
 		animationCounter++;
 		if (animationCounter >= animationDelay) {
 			animationCounter = 0;
@@ -425,6 +418,13 @@ public class Player extends Entity implements Serializable {
 
 		if (danoReal > 0) {
 			life = life - danoReal;
+			// Cada golpe deixa uma lesao registrada em uma parte especifica.
+			int parteAtingida = (int) (Math.random() * 6);
+			if (bodyInjuries == null) bodyInjuries = new String[6];
+			if (bodyBandages == null) bodyBandages = new boolean[6];
+			if (bodyInjuries[parteAtingida] == null) {
+				bodyInjuries[parteAtingida] = Math.random() < 0.25 ? "MORDIDA" : "CORTE";
+			}
 		}
 
 //		System.out.println(danoReal);
@@ -1086,15 +1086,55 @@ public class Player extends Entity implements Serializable {
 	}
 	public void render(Graphics g) {
 		int direction = getSpriteDirection();
-		BufferedImage sprite = playerSprites[direction][animation][animationFrame];
+		int frame = Math.max(0, Math.min(animationFrame, SPRITE_COLUMNS - 1));
+		BufferedImage sprite = playerSprites[direction][animation][frame];
 		int drawX = this.getX() - Camera.x;
 		int drawY = this.getY() - Camera.y;
 		g.drawImage(sprite, drawX, drawY, this.getWidth(), this.getHeight(), null);
+		renderBodyDamage(g, drawX, drawY);
 
 		if (hasBagpack && direction != 0) {
-			int backpackDirection = direction == 1 ? 1 : direction == 3 ? 2 : 3;
+			int backpackDirection = direction == 1 ? 1 : direction == 2 ? 2 : 3;
 			g.drawImage(BagPack.getSpritesBackpack(backpackDirection), drawX, drawY, null);
 		}
+	}
+
+	/**
+	 * Mostra ferimentos e ataduras na regiao corporal afetada.
+	 * Indices: 0 cabeca, 1 tronco, 2 braco esquerdo, 3 braco direito,
+	 * 4 perna esquerda, 5 perna direita.
+	 */
+	private void renderBodyDamage(Graphics graphics, int drawX, int drawY) {
+		if (bodyInjuries == null && bodyBandages == null) return;
+		Graphics2D g = (Graphics2D) graphics.create();
+		g.translate(drawX, drawY);
+		g.scale(this.getWidth() / 48.0, this.getHeight() / 72.0);
+		g.setStroke(new BasicStroke(1.8f));
+		int[][] centers = {
+			{24, 10}, {24, 34}, {12, 34}, {36, 34}, {18, 56}, {30, 56}
+		};
+		for (int part = 0; part < 6; part++) {
+			int cx = centers[part][0];
+			int cy = centers[part][1];
+			if (bodyInjuries != null && bodyInjuries[part] != null) {
+				g.setColor(new Color(155, 20, 18, 220));
+				if ("MORDIDA".equals(bodyInjuries[part])) {
+					g.fillOval(cx - 3, cy - 2, 3, 3);
+					g.fillOval(cx + 1, cy - 1, 3, 3);
+					g.fillOval(cx - 1, cy + 2, 3, 3);
+				} else {
+					g.drawLine(cx - 4, cy + 3, cx + 3, cy - 3);
+					g.drawLine(cx - 2, cy + 5, cx + 4, cy);
+				}
+			}
+			if (bodyBandages != null && bodyBandages[part]) {
+				g.setColor(new Color(230, 218, 185, 245));
+				g.fillRoundRect(cx - 5, cy - 2, 10, 5, 2, 2);
+				g.setColor(new Color(135, 125, 105, 230));
+				g.drawLine(cx - 3, cy, cx + 3, cy);
+			}
+		}
+		g.dispose();
 	}
 
 	private void setHasBagpack(boolean hasBagpack) {
