@@ -91,6 +91,14 @@ public class Player extends Entity implements Serializable {
 	private boolean moved;
 
 
+	// Indices das regioes corporais usados por dano, ferimentos e ataduras.
+	public static final int BODY_HEAD = 0;
+	public static final int BODY_TORSO = 1;
+	public static final int BODY_LEFT_ARM = 2;
+	public static final int BODY_RIGHT_ARM = 3;
+	public static final int BODY_LEFT_LEG = 4;
+	public static final int BODY_RIGHT_LEG = 5;
+
 	// Aparencia e estado corporal do sobrevivente (serializados junto ao save).
 	private CharacterProfile characterProfile = new CharacterProfile();
 	private String[] bodyInjuries = new String[6]; // cabeca, tronco, braco E/D, perna E/D
