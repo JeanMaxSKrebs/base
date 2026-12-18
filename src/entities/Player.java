@@ -308,6 +308,7 @@ public class Player extends Entity implements Serializable {
 		setComidasColetadas(new ArrayList<>());
 
 		carregarSpritesOriginais();
+	}
 
 	private void carregarSpritesOriginais() {
 		try {
