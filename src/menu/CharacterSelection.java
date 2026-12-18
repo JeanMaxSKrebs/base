@@ -4,6 +4,9 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import javax.imageio.ImageIO;
 import java.awt.event.KeyEvent;
 
 import base.Game;
@@ -16,7 +19,22 @@ import entities.CharacterProfile;
  */
 public class CharacterSelection {
     private final CharacterProfile profile = new CharacterProfile();
+    private BufferedImage previewSprite;
     private int selected = 0;
+
+    public CharacterSelection() {
+        try {
+            java.net.URL url = CharacterSelection.class.getResource("/perso_runtime.png");
+            if (url != null) {
+                BufferedImage sheet = ImageIO.read(url);
+                if (sheet != null && sheet.getWidth() >= 336 && sheet.getHeight() >= 576) {
+                    previewSprite = sheet.getSubimage(0, 0, 48, 72);
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Nao foi possivel carregar preview do personagem: " + e.getMessage());
+        }
+    }
     private boolean confirmed;
     private boolean cancelled;
 
@@ -104,46 +122,20 @@ public class CharacterSelection {
     }
 
     private void drawPreview(Graphics2D g, int centerX, int top) {
-        Color[] skin = {
-            new Color(246, 205, 166), new Color(224, 174, 128),
-            new Color(190, 132, 91), new Color(145, 91, 62),
-            new Color(105, 67, 49), new Color(70, 50, 40)
-        };
-        Color[] hair = {
-            new Color(55, 35, 25), new Color(105, 65, 35), new Color(190, 145, 70),
-            new Color(180, 55, 45), new Color(45, 45, 50), new Color(225, 220, 200),
-            new Color(90, 120, 155), new Color(65, 110, 70)
-        };
-        Color[] clothes = {
-            new Color(75, 115, 80), new Color(55, 85, 130), new Color(130, 65, 55),
-            new Color(100, 100, 100), new Color(185, 155, 90), new Color(45, 45, 45),
-            new Color(125, 90, 65), new Color(65, 120, 115)
-        };
-        Color body = skin[profile.getSkinTone()];
-        int bodyWidth = profile.getBodyType() == 2 ? 76 : profile.getBodyType() == 1 ? 54 : 64;
-
         g.setColor(new Color(20, 24, 28));
         g.fillRoundRect(centerX - 85, top - 12, 170, 310, 18, 18);
-        g.setColor(body);
-        g.fillOval(centerX - 25, top, 50, 52);
-        g.setColor(hair[profile.getHairColor()]);
-        if (profile.getHairStyle() != 3) {
-            g.fillArc(centerX - 27, top - 5, 54, 35, 0, 180);
+        if (previewSprite != null) {
+            int previewWidth = profile.getBodyType() == 1 ? 82 : profile.getBodyType() == 2 ? 116 : 98;
+            g.drawImage(previewSprite, centerX - previewWidth / 2, top + 38,
+                    previewWidth, 174, null);
+            g.setColor(new Color(190, 200, 210));
+            g.setFont(new Font("Arial", Font.PLAIN, 13));
+            g.drawString("PREVIA DO SPRITE HUMANO", centerX - 78, top + 245);
+        } else {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 15));
+            g.drawString("perso_runtime.png ausente", centerX - 76, top + 120);
         }
-        g.fillRoundRect(centerX - bodyWidth / 2, top + 55, bodyWidth, 88, 14, 14);
-        g.fillRoundRect(centerX - bodyWidth / 2 - 19, top + 61, 17, 78, 8, 8);
-        g.fillRoundRect(centerX + bodyWidth / 2 + 2, top + 61, 17, 78, 8, 8);
-        g.setColor(clothes[profile.getShirtColor()]);
-        g.fillRoundRect(centerX - bodyWidth / 2, top + 55, bodyWidth, 88, 14, 14);
-        g.setColor(body);
-        g.fillRoundRect(centerX - 16, top + 140, 14, 82, 7, 7);
-        g.fillRoundRect(centerX + 2, top + 140, 14, 82, 7, 7);
-        g.setColor(clothes[profile.getPantsColor()]);
-        g.fillRoundRect(centerX - 17, top + 140, 15, 82, 6, 6);
-        g.fillRoundRect(centerX + 2, top + 140, 15, 82, 6, 6);
-        g.setColor(new Color(65, 55, 48));
-        g.fillRect(centerX - 20, top + 220, 20, 10);
-        g.fillRect(centerX + 1, top + 220, 20, 10);
     }
 
 }
