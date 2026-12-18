@@ -48,7 +48,7 @@ public class Animal extends Entity {
     private void move(int dir,double speed) {
         double nx=x,ny=y;
         if(dir==0)ny-=speed; if(dir==1)nx+=speed; if(dir==2)ny+=speed; if(dir==3)nx-=speed;
-        if(World.isFree(nx+width/2,ny+height/2)){x=nx;y=ny;}else think=0;
+        if(World.isFree((int)(nx+width/2),(int)(ny+height/2))){x=nx;y=ny;}else think=0;
     }
     @Override public void render(Graphics g){g.drawImage(sprite,getX()-Camera.x,getY()-Camera.y,width,height,null);}
     public String getEspecie(){return especie;}
