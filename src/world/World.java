@@ -11,6 +11,8 @@ import entities.Bala;
 import entities.Enemy;
 import entities.EnemyNormal;
 import entities.EnemyStrong;
+import entities.Animal;
+import entities.NPC;
 import entities.Entity;
 import entities.Player;
 import entities.arvores.Arvore;
@@ -108,12 +110,48 @@ public class World {
 //			System.out.println("totalZumbisGerados");
 //			System.out.println(totalZumbisGerados);
 		}
+		spawnAmbientEntities();
 //		System.out.println("contadorArvores");
 //		System.out.println(contadorArvores);
 //		System.out.println("contadorHordas");
 //		System.out.println(contadorHordas);
 //		System.out.println("totalZumbisGerados");
 //		System.out.println(totalZumbisGerados);
+	}
+
+
+	/** Povoa o mapa com sobreviventes e animais sem precisar de arquivos extras. */
+	private void spawnAmbientEntities() {
+		spawnNPC("Marta", "comerciante");
+		spawnNPC("Joao", "agricultor");
+		spawnNPC("Dra. Ana", "medica");
+		spawnNPC("Carlos", "sobrevivente");
+		spawnNPC("Lia", "exploradora");
+		String[] especies = { "galinha", "veado", "vaca", "coelho" };
+		for (int i = 0; i < 16; i++) {
+			int[] pos = randomFreePosition();
+			if (pos == null) break;
+			Game.animals.add(new Animal(pos[0], pos[1], especies[Game.random(especies.length)]));
+		}
+	}
+
+	private void spawnNPC(String nome, String profissao) {
+		int[] pos = randomFreePosition();
+		if (pos != null) Game.npcs.add(new NPC(pos[0], pos[1], nome, profissao));
+	}
+
+	private int[] randomFreePosition() {
+		for (int tentativa = 0; tentativa < 300; tentativa++) {
+			int tx = Game.random(Math.max(1, WIDTH));
+			int ty = Game.random(Math.max(1, HEIGHT));
+			int px = tx * TILE_SIZE;
+			int py = ty * TILE_SIZE;
+			if (isFree(px + TILE_SIZE / 2, py + TILE_SIZE / 2)
+					&& Math.abs(px - Game.player.getX()) + Math.abs(py - Game.player.getY()) > TILE_SIZE * 3) {
+				return new int[] { px + 24, py + 24 };
+			}
+		}
+		return null;
 	}
 
 	private void loadMap(String path) {
@@ -343,6 +381,8 @@ public class World {
 		Game.itens = new ArrayList<Item>();
 		Game.frutas = new ArrayList<Fruta>();
 		Game.enemies = new ArrayList<Enemy>();
+		Game.animals = new ArrayList<Animal>();
+		Game.npcs = new ArrayList<NPC>();
 		Game.spritesheet = new Spritesheet("/spritesheet.png");
 		Game.spritesheet_Walls = new Spritesheet("/spritesheet_Walls.png");
 		Game.spritesheet_Player = new Spritesheet("/spritesheet_Player.png");
