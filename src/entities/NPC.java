@@ -28,7 +28,7 @@ public class NPC extends Entity {
     @Override public void tick(){
         if(--think<=0){direction=RANDOM.nextInt(5);think=45+RANDOM.nextInt(100);}
         double nx=x,ny=y;if(direction==0)ny-=0.35;if(direction==1)nx+=0.35;if(direction==2)ny+=0.35;if(direction==3)nx-=0.35;
-        if(direction!=4&&World.isFree(nx+width/2,ny+height-5)){x=nx;y=ny;}
+        if(direction!=4&&World.isFree((int)(nx+width/2),(int)(ny+height-5))){x=nx;y=ny;}
     }
     @Override public void render(Graphics g){
         int sx=getX()-Camera.x,sy=getY()-Camera.y;g.drawImage(sprite,sx,sy,width,height,null);
