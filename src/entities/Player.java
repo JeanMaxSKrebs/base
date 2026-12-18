@@ -66,28 +66,17 @@ public class Player extends Entity implements Serializable {
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
 
-	// perso_runtime.png: 7 quadros por direcao, 48x72 cada.
-	// Linhas 0-3: parado (frente, direita, costas, esquerda).
-	// Linhas 4-7: andando (frente, direita, costas, esquerda).
-	private static final int SPRITE_FRAME_WIDTH = 48;
-	private static final int SPRITE_FRAME_HEIGHT = 72;
-	private static final int SPRITE_COLUMNS = 7;
-	private static final int ANIM_IDLE = 0;
-	private static final int ANIM_WALK = 1;
-	private static final int ANIM_RUN = 2;
-	private static final int ANIM_ATTACK = 3;
-	private static final int ANIM_HURT = 4;
-	private static final int ANIM_DEATH = 5;
-	private static final int[] SPRITE_ROW_STARTS = { 112, 224, 336, 448 };
-	private static final int[] SPRITE_COLUMN_STARTS = { 0, 112, 224, 336 };
+	// Folha original do jogador: 4 direcoes, 4 quadros de 112x112.
+	private static final int SPRITE_FRAME_WIDTH = 112;
+	private static final int SPRITE_FRAME_HEIGHT = 112;
+	private static final int SPRITE_COLUMNS = 4;
+	private static final int ANIM_IDLE = 0, ANIM_WALK = 1, ANIM_RUN = 2;
+	private static final int ANIM_ATTACK = 3, ANIM_HURT = 4, ANIM_DEATH = 5;
 	private transient BufferedImage[][][] playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
 	private transient BufferedImage sourcePlayerSheet;
 	private int animation = ANIM_IDLE;
-	private int animationFrame = 0;
-	private int animationCounter = 0;
-	private int animationDelay = 7;
-	private int temporaryAnimationTicks = 0;
-	private int temporaryAnimation = -1;
+	private int animationFrame = 0, animationCounter = 0, animationDelay = 7;
+	private int temporaryAnimationTicks = 0, temporaryAnimation = -1;
 	private boolean moved;
 
 
@@ -308,21 +297,8 @@ public class Player extends Entity implements Serializable {
         for (int i = 0; i < comidasSize; i++) {
             comidasColetadas.add((Comida) ois.readObject());
         }
-        // Os sprites sao transientes; recarrega a folha ao abrir um save antigo.
-        try {
-            java.net.URL spriteUrl = Player.class.getResource("/perso_runtime.png");
-            if (spriteUrl == null) {
-                throw new IllegalStateException("Arquivo res/perso_runtime.png nao encontrado.");
-            }
-            sourcePlayerSheet = ImageIO.read(spriteUrl);
-            if (sourcePlayerSheet == null || sourcePlayerSheet.getWidth() < 336 || sourcePlayerSheet.getHeight() < 576) {
-                throw new IllegalStateException("perso_runtime.png invalido: esperado pelo menos 336x576 pixels.");
-            }
-            playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
-            carregarSpritesJogador();
-        } catch (IOException e) {
-            throw new IOException("Falha ao recarregar perso_runtime.png do save", e);
-        }
+        // Recarrega os sprites originais ao abrir um save antigo.
+        carregarSpritesOriginais();
     }
 
 	public Player(int x, int y, int width, int height, BufferedImage sprite) {
@@ -331,37 +307,25 @@ public class Player extends Entity implements Serializable {
 		frutasColetadas = new ArrayList<>();
 		setComidasColetadas(new ArrayList<>());
 
+		carregarSpritesOriginais();
+
+	private void carregarSpritesOriginais() {
 		try {
-			java.net.URL spriteUrl = Player.class.getResource("/perso_runtime.png");
-			if (spriteUrl == null) {
-				throw new IllegalStateException("Arquivo res/perso_runtime.png nao encontrado. Copie perso_runtime.png para a pasta res.");
-			}
-			sourcePlayerSheet = ImageIO.read(spriteUrl);
-			if (sourcePlayerSheet == null || sourcePlayerSheet.getWidth() < 336 || sourcePlayerSheet.getHeight() < 576) {
-				throw new IllegalStateException("perso_runtime.png invalido: esperado pelo menos 336x576 pixels.");
-			}
+			java.net.URL url = Player.class.getResource("/spritesheet_Player.png");
+			if (url == null) url = Player.class.getResource("/spritesheet.png");
+			if (url == null) throw new IllegalStateException("Spritesheet original do jogador nao encontrada em res/.");
+			sourcePlayerSheet = ImageIO.read(url);
+			if (sourcePlayerSheet == null || sourcePlayerSheet.getWidth() < 448 || sourcePlayerSheet.getHeight() < 448)
+				throw new IllegalStateException("Spritesheet original invalida: esperado pelo menos 448x448 pixels.");
+			playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
+			for (int direcao = 0; direcao < 4; direcao++)
+				for (int anim = 0; anim < 6; anim++)
+					for (int frame = 0; frame < SPRITE_COLUMNS; frame++)
+						playerSprites[direcao][anim][frame] = sourcePlayerSheet.getSubimage(
+							frame * SPRITE_FRAME_WIDTH, direcao * SPRITE_FRAME_HEIGHT,
+							SPRITE_FRAME_WIDTH, SPRITE_FRAME_HEIGHT);
 		} catch (IOException e) {
-			throw new IllegalStateException("Nao foi possivel carregar perso_runtime.png", e);
-		}
-		carregarSpritesJogador();
-
-	}
-
-	private void carregarSpritesJogador() {
-		for (int direcao = 0; direcao < 4; direcao++) {
-			for (int anim = 0; anim < 6; anim++) {
-				// A folha possui animacao de parado e andando. Corrida usa a mesma
-				// sequencia de caminhada em velocidade maior; estados especiais usam
-				// a sequencia de movimento ate termos quadros proprios.
-				int linhaAnimacao = anim == ANIM_IDLE ? 0 : 1;
-				int linha = linhaAnimacao * 4 + direcao;
-				for (int frame = 0; frame < SPRITE_COLUMNS; frame++) {
-					int x = frame * SPRITE_FRAME_WIDTH;
-					int y = linha * SPRITE_FRAME_HEIGHT;
-					playerSprites[direcao][anim][frame] = sourcePlayerSheet.getSubimage(
-							x, y, SPRITE_FRAME_WIDTH, SPRITE_FRAME_HEIGHT);
-				}
-			}
+			throw new IllegalStateException("Falha ao carregar spritesheet original do jogador.", e);
 		}
 	}
 
