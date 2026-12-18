@@ -1107,7 +1107,9 @@ public class Player extends Entity implements Serializable {
 		int frame = Math.max(0, Math.min(animationFrame, SPRITE_COLUMNS - 1));
 		BufferedImage sprite = playerSprites[direction][animation][frame];
 		int drawY = this.getY() - Camera.y;
-		int drawWidth = Math.max(1, this.getHeight() * 2 / 3);
+		int bodyType = getCharacterProfile().getBodyType();
+		double bodyScale = bodyType == 1 ? 0.58 : bodyType == 2 ? 0.78 : 0.67;
+		int drawWidth = Math.max(1, (int) (this.getHeight() * bodyScale));
 		int drawX = this.getX() - Camera.x + (this.getWidth() - drawWidth) / 2;
 		g.drawImage(sprite, drawX, drawY, drawWidth, this.getHeight(), null);
 		renderBodyDamage(g, drawX, drawY, drawWidth, this.getHeight());
