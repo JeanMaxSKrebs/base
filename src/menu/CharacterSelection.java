@@ -24,12 +24,12 @@ public class CharacterSelection {
 
     public CharacterSelection() {
         try {
-            java.net.URL url = CharacterSelection.class.getResource("/perso_runtime.png");
+            java.net.URL url = CharacterSelection.class.getResource("/spritesheet_Player.png");
+            if (url == null) url = CharacterSelection.class.getResource("/spritesheet.png");
             if (url != null) {
                 BufferedImage sheet = ImageIO.read(url);
-                if (sheet != null && sheet.getWidth() >= 336 && sheet.getHeight() >= 576) {
-                    previewSprite = sheet.getSubimage(0, 0, 48, 72);
-                }
+                if (sheet != null && sheet.getWidth() >= 112 && sheet.getHeight() >= 112)
+                    previewSprite = sheet.getSubimage(0, 0, 112, 112);
             }
         } catch (IOException e) {
             System.err.println("Nao foi possivel carregar preview do personagem: " + e.getMessage());
@@ -134,7 +134,7 @@ public class CharacterSelection {
         } else {
             g.setColor(Color.WHITE);
             g.setFont(new Font("Arial", Font.BOLD, 15));
-            g.drawString("perso_runtime.png ausente", centerX - 76, top + 120);
+            g.drawString("Sprite original indisponivel", centerX - 76, top + 120);
         }
     }
 
