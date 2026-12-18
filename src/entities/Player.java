@@ -413,24 +413,27 @@ public class Player extends Entity implements Serializable {
 	}
 
 	public boolean beingAttacked(int dano) {
+		return beingAttacked(dano, (int) (Math.random() * 6));
+	}
+
+	/**
+	 * Aplica dano em uma parte especifica: 0 cabeca, 1 tronco,
+	 * 2 braco esquerdo, 3 braco direito, 4 perna esquerda, 5 perna direita.
+	 */
+	public boolean beingAttacked(int dano, int parteAtingida) {
+		checkBodyPart(parteAtingida);
 		setTemporaryAnimation(ANIM_HURT, 14);
 		int danoReal = danoRecebido(dano);
 
 		if (danoReal > 0) {
 			life = life - danoReal;
-			// Cada golpe deixa uma lesao registrada em uma parte especifica.
-			int parteAtingida = (int) (Math.random() * 6);
 			if (bodyInjuries == null) bodyInjuries = new String[6];
 			if (bodyBandages == null) bodyBandages = new boolean[6];
 			if (bodyInjuries[parteAtingida] == null) {
 				bodyInjuries[parteAtingida] = Math.random() < 0.25 ? "MORDIDA" : "CORTE";
 			}
 		}
-
-//		System.out.println(danoReal);
-//		System.out.println(life);
 		iamDead();
-
 		return true;
 	}
 
