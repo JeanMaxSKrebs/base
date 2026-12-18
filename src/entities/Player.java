@@ -300,6 +300,21 @@ public class Player extends Entity implements Serializable {
         for (int i = 0; i < comidasSize; i++) {
             comidasColetadas.add((Comida) ois.readObject());
         }
+        // Os sprites sao transientes; recarrega a folha ao abrir um save antigo.
+        try {
+            java.net.URL spriteUrl = Player.class.getResource("/perso_runtime.png");
+            if (spriteUrl == null) {
+                throw new IllegalStateException("Arquivo res/perso_runtime.png nao encontrado.");
+            }
+            sourcePlayerSheet = ImageIO.read(spriteUrl);
+            if (sourcePlayerSheet == null || sourcePlayerSheet.getWidth() < 336 || sourcePlayerSheet.getHeight() < 576) {
+                throw new IllegalStateException("perso_runtime.png invalido: esperado pelo menos 336x576 pixels.");
+            }
+            playerSprites = new BufferedImage[4][6][SPRITE_COLUMNS];
+            carregarSpritesJogador();
+        } catch (IOException e) {
+            throw new IOException("Falha ao recarregar perso_runtime.png do save", e);
+        }
     }
 
 	public Player(int x, int y, int width, int height, BufferedImage sprite) {
@@ -1091,14 +1106,15 @@ public class Player extends Entity implements Serializable {
 		int direction = getSpriteDirection();
 		int frame = Math.max(0, Math.min(animationFrame, SPRITE_COLUMNS - 1));
 		BufferedImage sprite = playerSprites[direction][animation][frame];
-		int drawX = this.getX() - Camera.x;
 		int drawY = this.getY() - Camera.y;
-		g.drawImage(sprite, drawX, drawY, this.getWidth(), this.getHeight(), null);
-		renderBodyDamage(g, drawX, drawY);
+		int drawWidth = Math.max(1, this.getHeight() * 2 / 3);
+		int drawX = this.getX() - Camera.x + (this.getWidth() - drawWidth) / 2;
+		g.drawImage(sprite, drawX, drawY, drawWidth, this.getHeight(), null);
+		renderBodyDamage(g, drawX, drawY, drawWidth, this.getHeight());
 
 		if (hasBagpack && direction != 0) {
 			int backpackDirection = direction == 1 ? 1 : direction == 2 ? 2 : 3;
-			g.drawImage(BagPack.getSpritesBackpack(backpackDirection), drawX, drawY, null);
+			g.drawImage(BagPack.getSpritesBackpack(backpackDirection), drawX, drawY, drawWidth, this.getHeight(), null);
 		}
 	}
 
@@ -1107,11 +1123,11 @@ public class Player extends Entity implements Serializable {
 	 * Indices: 0 cabeca, 1 tronco, 2 braco esquerdo, 3 braco direito,
 	 * 4 perna esquerda, 5 perna direita.
 	 */
-	private void renderBodyDamage(Graphics graphics, int drawX, int drawY) {
+	private void renderBodyDamage(Graphics graphics, int drawX, int drawY, int drawWidth, int drawHeight) {
 		if (bodyInjuries == null && bodyBandages == null) return;
 		Graphics2D g = (Graphics2D) graphics.create();
 		g.translate(drawX, drawY);
-		g.scale(this.getWidth() / 48.0, this.getHeight() / 72.0);
+		g.scale(drawWidth / 48.0, drawHeight / 72.0);
 		g.setStroke(new BasicStroke(1.8f));
 		int[][] centers = {
 			{24, 10}, {24, 34}, {12, 34}, {36, 34}, {18, 56}, {30, 56}
