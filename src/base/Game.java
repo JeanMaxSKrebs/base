@@ -26,6 +26,8 @@ import entities.Bala;
 import entities.Enemy;
 import entities.Entity;
 import entities.Player;
+import entities.Animal;
+import entities.NPC;
 import entities.arvores.Arvore;
 import entities.doors.Door;
 import entities.itens.Item;
@@ -79,6 +81,10 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public static List<Entity> entities;
 	public static List<Arvore> arvores;
 	public static List<Enemy> enemies;
+	public static List<Animal> animals;
+	public static List<NPC> npcs;
+	public static String ambientMessage = "";
+	public static long ambientMessageUntil = 0L;
 	public static List<Item> itens;
 	public static List<Comida> comidas;
 	public static List<Fruta> frutas;
@@ -142,6 +148,8 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		tiledoors = new ArrayList<Tiledoor>();
 		entities = new ArrayList<Entity>();
 		enemies = new ArrayList<Enemy>();
+		animals = new ArrayList<Animal>();
+		npcs = new ArrayList<NPC>();
 		itens = new ArrayList<Item>();
 		comidas = new ArrayList<Comida>();
 		arvores = new ArrayList<Arvore>();
@@ -230,6 +238,9 @@ public class Game extends Canvas implements Runnable, KeyListener {
 				ItemAnimation e = itemAnimations.get(i);
 				e.tick();
 			}
+
+			for (int i = 0; i < animals.size(); i++) animals.get(i).tick();
+			for (int i = 0; i < npcs.size(); i++) npcs.get(i).tick();
 
 			// movimentar enemies
 			for (int i = 0; i < enemies.size(); i++) {
@@ -362,7 +373,10 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			t.render(g);
 		}
 
-//		//render enemies
+//		for (int i = 0; i < animals.size(); i++) animals.get(i).render(g);
+		for (int i = 0; i < npcs.size(); i++) npcs.get(i).render(g);
+
+		//render enemies
 		for (int i = 0; i < enemies.size(); i++) {
 			Enemy e = enemies.get(i);
 			e.render(g);
@@ -380,6 +394,14 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		}
 
 		ui.render(g);
+		if (ambientMessage != null && !ambientMessage.isEmpty() && System.currentTimeMillis() < ambientMessageUntil) {
+			g.setColor(new Color(0, 0, 0, 190));
+			g.fillRoundRect(24, HEIGHT - 72, WIDTH - 48, 48, 12, 12);
+			g.setColor(Color.WHITE);
+			g.setFont(new Font("Arial", Font.BOLD, 17));
+			g.drawString(ambientMessage, 42, HEIGHT - 42);
+		}
+
 //		//render itemAnimations
 		for (int i = 0; i < itemAnimations.size(); i++) {
 			ItemAnimation f = itemAnimations.get(i);
@@ -557,6 +579,13 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			player.left = true;
 			if (gameState == "INVENTORY") {
 				inventory.left = true;
+			}
+		}
+
+		if (gameState.equals("NORMAL") && e.getKeyCode() == KeyEvent.VK_E) {
+			if (!NPC.interactNearest()) {
+				ambientMessage = "Nao ha ninguem por perto.";
+				ambientMessageUntil = System.currentTimeMillis() + 1800L;
 			}
 		}
 
