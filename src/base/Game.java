@@ -421,6 +421,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		}
 
 		ui.render(g);
+		NPC.renderQuestLog(g);
 		if (ambientMessage != null && !ambientMessage.isEmpty() && System.currentTimeMillis() < ambientMessageUntil) {
 			g.setColor(new Color(0, 0, 0, 190));
 			g.fillRoundRect(24, HEIGHT - 72, WIDTH - 48, 48, 12, 12);
