@@ -100,6 +100,7 @@ public class NPC extends Entity {
         this.missao = missao;
         this.recompensa = recompensa;
         this.diaria = diaria;
+        this.missaoAceita = id >= 0 && Game.player != null && Game.player.getQuestProgress().isAccepted(id);
         setMask(8, 24, 20, 26);
         think = RANDOM.nextInt(100);
     }
@@ -163,6 +164,29 @@ public class NPC extends Entity {
         p.addMoedas(moedas); p.addExperience(xp); Game.player.heal(diaria?5:12);
         Game.player.stamine=Math.min(Player.maxStamine,Game.player.stamine+15);
         Game.ambientMessage=nome+": missao concluida! +"+moedas+" moedas de missao, +"+xp+" XP.";
+    }
+    public static void renderQuestLog(Graphics g) {
+        if (Game.player == null || Game.npcs == null) return;
+        QuestProgress p = Game.player.getQuestProgress();
+        int active = 0;
+        for (NPC n : Game.npcs) if (n.catalogId >= 0 && p.isAccepted(n.catalogId) && !p.isCompleted(n.catalogId)) active++;
+        if (active == 0) return;
+        int x = 14, y = 14, shown = 0;
+        g.setColor(new Color(0, 0, 0, 175));
+        g.fillRoundRect(x, y, 300, 24 + Math.min(3, active) * 22, 10, 10);
+        g.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 11));
+        g.setColor(new Color(255, 220, 100));
+        g.drawString("MISSOES ATIVAS", x + 10, y + 16);
+        for (NPC n : Game.npcs) {
+            if (n.catalogId < 0 || !p.isAccepted(n.catalogId) || p.isCompleted(n.catalogId)) continue;
+            if (shown >= 3) break;
+            int id = n.catalogId;
+            String line = n.nome + ": " + p.getProgress(id) + "/" + OBJ_META[id] + " - " + OBJ_TIPO[id];
+            g.setColor(Color.WHITE);
+            g.setFont(new java.awt.Font("Arial", java.awt.Font.PLAIN, 10));
+            g.drawString(line, x + 10, y + 35 + shown * 22);
+            shown++;
+        }
     }
     @Override public void tick() {
         if (--think <= 0) { direction = RANDOM.nextInt(5); think = 45 + RANDOM.nextInt(100); }
