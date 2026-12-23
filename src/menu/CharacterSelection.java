@@ -3,128 +3,188 @@ package menu;
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import base.Game;
 import entities.CharacterProfile;
 
 /**
- * Criacao de sobrevivente.
- *
- * Usa o primeiro quadro real do painel CORPO BASE (NU), frente/parado.
- * Somente o tom de pele fica habilitado nesta etapa: as demais pecas do atlas
- * ainda precisam de alinhamento individual antes de serem sobrepostas.
+ * Editor de sobrevivente com pixel art procedural.
+ * Cada opcao redesenha o sprite em uma grade de pixels, sem depender
+ * de recortes incertos dos atlas externos.
  */
 public class CharacterSelection {
     private final CharacterProfile profile = new CharacterProfile();
-    private BufferedImage atlas;
-    private BufferedImage previewSprite;
     private boolean confirmed, cancelled;
+    private int selected = 0;
+    private BufferedImage preview;
 
-    private static final Color[] SKIN = {
-        new Color(255,225,195), new Color(240,190,150),
-        new Color(205,145,105), new Color(165,105,75),
-        new Color(120,75,55), new Color(85,55,42)
+    private static final String[] OPTIONS = {
+        "Tipo de corpo", "Tom de pele", "Cabelo",
+        "Cor do cabelo", "Camisa", "Calca"
     };
 
-    // Recorte medido no arquivo perso.png: boneco frente/parado.
-    // Caixa do personagem: x=100..137, y=63..127. Margem transparente: 3 px.
-    private static final int SPRITE_X = 97;
-    private static final int SPRITE_Y = 60;
-    private static final int SPRITE_W = 44;
-    private static final int SPRITE_H = 70;
+    private static final Color[] SKIN = {
+        new Color(255,220,180), new Color(235,185,140),
+        new Color(205,145,105), new Color(170,110,75),
+        new Color(125,78,52), new Color(82,51,37)
+    };
+    private static final Color[] HAIR = {
+        new Color(65,39,25), new Color(105,62,30),
+        new Color(190,135,55), new Color(185,55,42),
+        new Color(45,42,48), new Color(220,210,185),
+        new Color(70,95,145), new Color(115,75,125)
+    };
+    private static final Color[] SHIRTS = {
+        new Color(55,105,155), new Color(65,125,75),
+        new Color(145,55,48), new Color(185,175,145),
+        new Color(65,65,75), new Color(125,85,55),
+        new Color(175,105,45), new Color(45,115,115)
+    };
+    private static final Color[] PANTS = {
+        new Color(48,65,95), new Color(80,85,95),
+        new Color(105,75,48), new Color(55,85,55),
+        new Color(35,40,48), new Color(125,105,75),
+        new Color(70,100,125), new Color(90,55,45)
+    };
 
     public CharacterSelection() {
-        try {
-            java.io.InputStream in =
-                CharacterSelection.class.getResourceAsStream("/perso.png");
-            if (in == null) {
-                throw new IllegalStateException("Arquivo /perso.png nao encontrado em res/");
-            }
-            try {
-                atlas = ImageIO.read(in);
-            } finally {
-                in.close();
-            }
-            if (atlas == null) {
-                throw new IllegalStateException("Nao foi possivel ler perso.png");
-            }
-            if (SPRITE_X + SPRITE_W > atlas.getWidth()
-                    || SPRITE_Y + SPRITE_H > atlas.getHeight()) {
-                throw new IllegalStateException("Recorte do personagem fora do atlas");
-            }
-            rebuildPreview();
-        } catch (Exception e) {
-            System.err.println("Falha ao carregar personagem: " + e.getMessage());
-        }
+        rebuildPreview();
     }
 
-    /**
-     * Recolore somente os pixels de pele do quadro base.
-     * Nao estica o corpo e nao sobrepoe partes modulares desalinhadas.
-     */
     private void rebuildPreview() {
-        if (atlas == null) return;
+        preview = new BufferedImage(32, 48, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = preview.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+            RenderingHints.VALUE_ANTIALIAS_OFF);
 
-        BufferedImage base = atlas.getSubimage(
-            SPRITE_X, SPRITE_Y, SPRITE_W, SPRITE_H
-        );
-        BufferedImage result = new BufferedImage(
-            base.getWidth(), base.getHeight(), BufferedImage.TYPE_INT_ARGB
-        );
+        Color skin = SKIN[profile.getSkinTone()];
+        Color hair = HAIR[profile.getHairColor()];
+        Color shirt = SHIRTS[profile.getShirtColor()];
+        Color pants = PANTS[profile.getPantsColor()];
+        Color outline = new Color(45, 32, 29);
+        Color shadow = new Color(0, 0, 0, 55);
 
-        Color targetSkin = SKIN[profile.getSkinTone()];
-        for (int y = 0; y < base.getHeight(); y++) {
-            for (int x = 0; x < base.getWidth(); x++) {
-                int argb = base.getRGB(x, y);
-                int alpha = (argb >>> 24) & 255;
-                if (alpha == 0) {
-                    result.setRGB(x, y, argb);
-                    continue;
-                }
+        // Proporcoes do corpo: somente largura muda, sem esticar o sprite.
+        int bodyLeft = profile.getBodyType() == 1 ? 12 :
+                       profile.getBodyType() == 2 ? 8 : 10;
+        int bodyWidth = profile.getBodyType() == 1 ? 8 :
+                        profile.getBodyType() == 2 ? 16 : 12;
 
-                Color original = new Color(argb, true);
-                int red = original.getRed();
-                int green = original.getGreen();
-                int blue = original.getBlue();
+        // Sombra no chao
+        px(g, 8, 45, 16, 2, shadow);
 
-                // Mascara conservadora: tons quentes da pele, abaixo do cabelo.
-                boolean skinPixel = y >= 12
-                    && red > 105
-                    && red > green * 1.08
-                    && green > blue * 1.06
-                    && red - blue > 24;
+        // Pernas e calcado
+        px(g, bodyLeft + 1, 31, 4, 10, outline);
+        px(g, bodyLeft + bodyWidth - 5, 31, 4, 10, outline);
+        px(g, bodyLeft + 2, 32, 3, 8, pants);
+        px(g, bodyLeft + bodyWidth - 5, 32, 3, 8, pants);
+        px(g, bodyLeft, 40, 6, 3, outline);
+        px(g, bodyLeft + bodyWidth - 6, 40, 6, 3, outline);
+        px(g, bodyLeft + 1, 40, 4, 2, new Color(75,65,58));
+        px(g, bodyLeft + bodyWidth - 5, 40, 4, 2, new Color(75,65,58));
 
-                Color output = original;
-                if (skinPixel) {
-                    output = shade(targetSkin, (red + green + blue) / 3);
-                }
+        // Tronco e camisa
+        px(g, bodyLeft - 2, 17, bodyWidth + 4, 16, outline);
+        px(g, bodyLeft - 1, 18, bodyWidth + 2, 14, shirt);
+        px(g, bodyLeft + 1, 19, 2, 10, shirt.brighter());
+        px(g, bodyLeft + bodyWidth - 2, 19, 1, 10, shirt.darker());
 
-                result.setRGB(x, y,
-                    (alpha << 24)
-                    | (output.getRed() << 16)
-                    | (output.getGreen() << 8)
-                    | output.getBlue());
-            }
+        // Bracos e maos
+        px(g, bodyLeft - 5, 19, 4, 12, outline);
+        px(g, bodyLeft + bodyWidth + 1, 19, 4, 12, outline);
+        px(g, bodyLeft - 4, 20, 2, 9, shirt);
+        px(g, bodyLeft + bodyWidth + 2, 20, 2, 9, shirt);
+        px(g, bodyLeft - 4, 29, 2, 3, skin);
+        px(g, bodyLeft + bodyWidth + 2, 29, 2, 3, skin);
+
+        // Pescoco e cabeca
+        px(g, 13, 12, 6, 7, outline);
+        px(g, 14, 13, 4, 5, skin);
+        px(g, 9, 3, 14, 12, outline);
+        px(g, 10, 4, 12, 10, skin);
+        px(g, 11, 5, 10, 8, skin.brighter());
+
+        // Orelhas
+        px(g, 8, 8, 2, 3, skin.darker());
+        px(g, 22, 8, 2, 3, skin.darker());
+
+        // Cabelo: estilos com silhuetas pixeladas diferentes
+        int style = profile.getHairStyle();
+        if (style == 0) {
+            px(g, 9, 3, 14, 4, hair);
+            px(g, 9, 5, 3, 4, hair);
+            px(g, 19, 5, 4, 3, hair);
+        } else if (style == 1) {
+            px(g, 9, 2, 14, 5, hair);
+            px(g, 8, 5, 4, 7, hair);
+            px(g, 20, 5, 4, 7, hair);
+        } else if (style == 2) {
+            px(g, 9, 2, 14, 4, hair);
+            px(g, 8, 4, 3, 3, hair);
+            px(g, 12, 1, 7, 3, hair);
+            px(g, 20, 4, 4, 3, hair);
+        } else if (style == 3) {
+            px(g, 9, 2, 14, 5, hair);
+            px(g, 8, 5, 4, 8, hair);
+            px(g, 20, 5, 4, 8, hair);
+            px(g, 11, 8, 3, 2, hair.darker());
+        } else if (style == 4) {
+            px(g, 9, 3, 14, 3, hair);
+            px(g, 9, 5, 3, 2, hair);
+            px(g, 20, 5, 3, 2, hair);
+        } else if (style == 5) {
+            px(g, 9, 2, 14, 5, hair);
+            px(g, 8, 5, 4, 5, hair);
+            px(g, 20, 5, 4, 5, hair);
+            px(g, 11, 7, 10, 2, hair);
+        } else {
+            px(g, 9, 2, 14, 4, hair);
+            px(g, 8, 4, 4, 6, hair);
+            px(g, 20, 4, 4, 6, hair);
+            px(g, 12, 1, 8, 3, hair.brighter());
         }
-        previewSprite = result;
+
+        // Rosto: olhos, sobrancelhas e boca
+        px(g, 12, 8, 2, 1, outline);
+        px(g, 18, 8, 2, 1, outline);
+        px(g, 13, 9, 1, 1, Color.WHITE);
+        px(g, 19, 9, 1, 1, Color.WHITE);
+        px(g, 15, 11, 2, 1, skin.darker());
+
+        // Detalhes da camisa: gola e cinto
+        px(g, 14, 18, 4, 2, shirt.brighter());
+        px(g, bodyLeft, 30, bodyWidth, 2, new Color(55,45,38));
+        px(g, 15, 23, 2, 2, new Color(215,190,105));
+
+        g.dispose();
     }
 
-    private Color shade(Color target, int brightness) {
-        double factor = Math.max(0.48, Math.min(1.35, brightness / 135.0));
-        return new Color(
-            Math.min(255, (int)(target.getRed() * factor)),
-            Math.min(255, (int)(target.getGreen() * factor)),
-            Math.min(255, (int)(target.getBlue() * factor))
-        );
+    private void px(Graphics2D g, int x, int y, int w, int h, Color c) {
+        g.setColor(c);
+        g.fillRect(x, y, w, h);
+    }
+
+    private void change(int direction) {
+        switch (selected) {
+            case 0: profile.cycleBodyType(direction); break;
+            case 1: profile.cycleSkinTone(direction); break;
+            case 2: profile.cycleHairStyle(direction); break;
+            case 3: profile.cycleHairColor(direction); break;
+            case 4: profile.cycleShirtColor(direction); break;
+            case 5: profile.cyclePantsColor(direction); break;
+            default: break;
+        }
+        rebuildPreview();
     }
 
     public void keyPressed(int keyCode) {
-        if (keyCode == KeyEvent.VK_LEFT || keyCode == KeyEvent.VK_A) {
-            profile.cycleSkinTone(-1);
-            rebuildPreview();
+        if (keyCode == KeyEvent.VK_UP || keyCode == KeyEvent.VK_W) {
+            selected = (selected + OPTIONS.length - 1) % OPTIONS.length;
+        } else if (keyCode == KeyEvent.VK_DOWN || keyCode == KeyEvent.VK_S) {
+            selected = (selected + 1) % OPTIONS.length;
+        } else if (keyCode == KeyEvent.VK_LEFT || keyCode == KeyEvent.VK_A) {
+            change(-1);
         } else if (keyCode == KeyEvent.VK_RIGHT || keyCode == KeyEvent.VK_D) {
-            profile.cycleSkinTone(1);
-            rebuildPreview();
+            change(1);
         } else if (keyCode == KeyEvent.VK_ENTER) {
             confirmed = true;
         } else if (keyCode == KeyEvent.VK_ESCAPE) {
@@ -133,18 +193,15 @@ public class CharacterSelection {
     }
 
     public void mouseClicked(int x, int y) {
-        // Setas da unica opcao funcional: tom de pele.
-        if (y >= 185 && y <= 245) {
-            if (x >= 915 && x <= 955) {
-                profile.cycleSkinTone(-1);
-                rebuildPreview();
-            } else if (x >= 1000 && x <= 1045) {
-                profile.cycleSkinTone(1);
-                rebuildPreview();
+        if (y >= 175 && y <= 405) {
+            int row = (y - 175) / 38;
+            if (row >= 0 && row < OPTIONS.length) {
+                selected = row;
+                if (x >= 930) change(1);
+                else if (x >= 875) change(-1);
             }
         }
-
-        if (y >= 480 && y <= 535) {
+        if (y >= 475 && y <= 530) {
             if (x >= 760) confirmed = true;
             else if (x >= 475) cancelled = true;
         }
@@ -159,46 +216,39 @@ public class CharacterSelection {
         int w = Game.getWIDTH();
         int h = Game.getHEIGHT();
 
-        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-            RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
             RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-
         g.setColor(new Color(12,17,23));
         g.fillRect(0,0,w,h);
         g.setColor(new Color(31,41,51));
         g.fillRoundRect(28,22,w-56,h-44,22,22);
 
         g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial",Font.BOLD,31));
-        g.drawString("CRIAR SOBREVIVENTE",62,68);
+        g.setFont(new Font("Arial",Font.BOLD,30));
+        g.drawString("CRIAR SOBREVIVENTE",62,67);
         g.setColor(new Color(174,190,204));
         g.setFont(new Font("Arial",Font.PLAIN,14));
-        g.drawString("PREVIA COM RECORTE REAL DO ATLAS perso.png",64,94);
+        g.drawString("EDITOR PIXEL ART - PERSONALIZACAO EM TEMPO REAL",64,94);
 
         g.setColor(new Color(13,20,27));
         g.fillRoundRect(62,119,355,390,16,16);
         g.setColor(new Color(255,205,91));
         g.setFont(new Font("Arial",Font.BOLD,19));
-        g.drawString("PERSONAGEM",88,151);
+        g.drawString("PREVIA DO PERSONAGEM",85,151);
         g.setColor(new Color(40,53,64));
         g.fillRoundRect(112,169,255,280,14,14);
 
-        if (previewSprite != null) {
-            int drawW = 132;
-            int drawH = 210;
-            int drawX = 112 + (255 - drawW) / 2;
-            int drawY = 195;
-            g.drawImage(previewSprite, drawX, drawY, drawW, drawH, null);
-        } else {
-            g.setColor(Color.WHITE);
-            g.drawString("Confira res/perso.png",130,290);
+        if (preview != null) {
+            int scale = 6;
+            int drawW = preview.getWidth() * scale;
+            int drawH = preview.getHeight() * scale;
+            g.drawImage(preview, 112 + (255-drawW)/2,
+                185 + (245-drawH)/2, drawW, drawH, null);
         }
-
         g.setColor(new Color(190,204,216));
         g.setFont(new Font("Arial",Font.PLAIN,13));
-        g.drawString("FRENTE / PARADO",155,475);
-        g.drawString("Sprite original sem deformacao",125,495);
+        g.drawString("O boneco e redesenhado a cada escolha.",105,475);
+        g.drawString("Arte criada por pixels, sem recortes desalinhados.",83,495);
 
         g.setColor(new Color(13,20,27));
         g.fillRoundRect(450,119,620,390,16,16);
@@ -206,30 +256,38 @@ public class CharacterSelection {
         g.setFont(new Font("Arial",Font.BOLD,19));
         g.drawString("APARENCIA",478,151);
 
-        g.setColor(new Color(68,82,94));
-        g.fillRoundRect(475,185,570,56,10,10);
-        g.setColor(new Color(255,211,92));
-        g.setFont(new Font("Arial",Font.BOLD,17));
-        g.drawString(">  Tom de pele",493,219);
-        g.setColor(new Color(177,194,207));
-        g.setFont(new Font("Arial",Font.BOLD,19));
-        g.drawString("<",920,220);
-        g.drawString("Tom " + (profile.getSkinTone()+1),950,219);
-        g.drawString(">",1020,220);
-
-        g.setColor(new Color(145,158,170));
-        g.setFont(new Font("Arial",Font.PLAIN,14));
-        g.drawString("Cabelo, roupas e equipamentos: aguardando",493,285);
-        g.drawString("mapeamento e alinhamento das pecas modulares.",493,308);
-        g.drawString("As opcoes ainda nao funcionais foram desativadas",493,350);
-        g.drawString("para evitar deformar ou duplicar o personagem.",493,373);
+        for (int i=0; i<OPTIONS.length; i++) {
+            int y = 175 + i*38;
+            boolean active = i == selected;
+            g.setColor(active ? new Color(76,91,104) : new Color(38,49,59));
+            g.fillRoundRect(475,y,570,32,7,7);
+            g.setColor(active ? new Color(255,211,92) : new Color(215,222,228));
+            g.setFont(new Font("Arial",active?Font.BOLD:Font.PLAIN,15));
+            g.drawString((active ? "> " : "  ") + OPTIONS[i],491,y+21);
+            g.setColor(new Color(220,225,230));
+            g.setFont(new Font("Arial",Font.BOLD,17));
+            g.drawString("<",890,y+22);
+            g.drawString(">",1008,y+22);
+            g.setFont(new Font("Arial",Font.PLAIN,13));
+            g.drawString(optionValue(i),920,y+21);
+        }
 
         g.setColor(new Color(140,220,160));
-        g.setFont(new Font("Arial",Font.BOLD,15));
-        g.drawString("ENTER: continuar",478,493);
-        g.setColor(new Color(175,190,204));
-        g.drawString("ESC: voltar",478,518);
-
+        g.setFont(new Font("Arial",Font.BOLD,14));
+        g.drawString("W/S: selecionar   A/D: alterar   ENTER: continuar   ESC: voltar",
+            478,475);
         g.dispose();
+    }
+
+    private String optionValue(int option) {
+        switch (option) {
+            case 0: return profile.describeBodyType();
+            case 1: return "Tom " + (profile.getSkinTone()+1);
+            case 2: return "Estilo " + (profile.getHairStyle()+1);
+            case 3: return "Cor " + (profile.getHairColor()+1);
+            case 4: return "Modelo " + (profile.getShirtColor()+1);
+            case 5: return "Modelo " + (profile.getPantsColor()+1);
+            default: return "";
+        }
     }
 }
