@@ -39,6 +39,8 @@ import menu.Inventory;
 import menu.CharacterSelection;
 import menu.WorldCreation;
 import menu.PlayerNameEntry;
+import menu.WorldCreation;
+import menu.PlayerNameEntry;
 import entities.CharacterProfile;
 import menu.MenuCarregar;
 import menu.MenuPause;
@@ -116,6 +118,9 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public static WorldCreation worldCreation = new WorldCreation();
 	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
 	public static String playerName = "Sobrevivente";
+	public static WorldCreation worldCreation = new WorldCreation();
+	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
+	public static String playerName = "Sobrevivente";
 	public static CharacterProfile pendingCharacterProfile;
 
 	public Inventory inventory;
@@ -141,9 +146,13 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		initFrame();
 		this.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
-				if ("CHARACTER_CREATOR".equals(gameState)) {
-					characterSelection.mouseClicked(e.getX(), e.getY());
-				} else if (ui != null) {
+				if ("WORLD_CREATOR".equals(gameState)) {
+                    worldCreation.mouseClicked(e.getX(), e.getY());
+                } else if ("CHARACTER_CREATOR".equals(gameState)) {
+                    characterSelection.mouseClicked(e.getX(), e.getY());
+                } else if ("PLAYER_NAME".equals(gameState)) {
+                    playerNameEntry.mouseClicked(e.getX(), e.getY());
+                } else if (ui != null) {
 					ui.mouseClicked(e);
 				}
 			}
@@ -306,11 +315,21 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			}
 			GameSaveManager.tick();
 
-		} else if (gameState.equals("CHARACTER_CREATOR")) {
+		} else if (gameState.equals("WORLD_CREATOR")) {
+            if (worldCreation.isConfirmed()) {
+                worldCreation.apply();
+                characterSelection = new CharacterSelection();
+                gameState = "CHARACTER_CREATOR";
+            } else if (worldCreation.isCancelled()) {
+                gameState = "MENUPRINCIPAL";
+                worldCreation = new WorldCreation();
+            }
+        } else if (gameState.equals("CHARACTER_CREATOR")) {
 			if (characterSelection.isConfirmed()) {
 				pendingCharacterProfile = characterSelection.getProfile();
 				gameState2 = "MENUPRINCIPAL";
-				gameState = "SALVAR";
+                playerNameEntry = new PlayerNameEntry();
+                gameState = "PLAYER_NAME";
 				characterSelection = new CharacterSelection();
 			} else if (characterSelection.isCancelled()) {
 				gameState = "MENUPRINCIPAL";
@@ -449,8 +468,12 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			g.drawString("Parabéns você Finalizou o Jogo", WIDTH * getSCALE() / 8, HEIGHT * getSCALE() / 2);
 			if (showMessageGameOver)
 				g.drawString(">> PRESSIONE ENTER <<", WIDTH * getSCALE() / 5, (HEIGHT * getSCALE() / 2) + 96);
-		} else if (gameState.equals("CHARACTER_CREATOR")) {
+		} else if (gameState.equals("WORLD_CREATOR")) {
+            worldCreation.render(g);
+        } else if (gameState.equals("CHARACTER_CREATOR")) {
 			characterSelection.render(g);
+        } else if (gameState.equals("PLAYER_NAME")) {
+            playerNameEntry.render(g);
 		} else if (gameState == "MENUPRINCIPAL") {
 			menuPrincipal.render(g);
 		} else if (gameState == "CARREGAR") {
@@ -519,8 +542,8 @@ public class Game extends Canvas implements Runnable, KeyListener {
 
 	@Override
 	public void keyTyped(KeyEvent e) {
-
-	}
+        if ("PLAYER_NAME".equals(gameState)) playerNameEntry.keyTyped(e.getKeyChar());
+    }
 
 	// Método para lidar com os eventos de mouse
 	public void mouseClicked(MouseEvent e) {
@@ -529,6 +552,8 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	}
 
 	public void keyPressed(KeyEvent e) {
+        if ("WORLD_CREATOR".equals(gameState)) { worldCreation.keyPressed(e.getKeyCode()); return; }
+        if ("PLAYER_NAME".equals(gameState)) { playerNameEntry.keyPressed(e.getKeyCode()); return; }
 		if ("CHARACTER_CREATOR".equals(gameState)) {
 			characterSelection.keyPressed(e.getKeyCode());
 			return;
