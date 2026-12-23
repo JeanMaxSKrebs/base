@@ -15,6 +15,8 @@ import java.util.Iterator;
 import java.util.List;
 
 import base.Game;
+import entities.NPC;
+import entities.QuestProgress;
 import entities.arvores.Arvore;
 import entities.doors.Door;
 import entities.itens.Item;
@@ -65,6 +67,7 @@ public class Player extends Entity implements Serializable {
 	private transient List<Item> itensColetados = new ArrayList<>();
 	private transient List<Fruta> frutasColetadas = new ArrayList<>();
 	private transient List<Comida> comidasColetadas = new ArrayList<>();
+	private QuestProgress questProgress = new QuestProgress();
 
 	// Folha original do jogador: 4 direcoes, 4 quadros de 112x112.
 	private static final int SPRITE_FRAME_WIDTH = 112;
@@ -222,6 +225,7 @@ public class Player extends Entity implements Serializable {
 		stamine = instance.stamine;
 		hunger = instance.hunger;
 		thirsth = instance.thirsth;
+		questProgress = instance.questProgress == null ? new QuestProgress() : instance.questProgress;
 		if (instance.itensColetados != null) {
 			itensColetados = new ArrayList<>(instance.itensColetados);
 		} else {
@@ -276,6 +280,7 @@ public class Player extends Entity implements Serializable {
     private void readObject(ObjectInputStream ois) throws IOException, ClassNotFoundException {
         ois.defaultReadObject(); // Desserializa os campos não-transientes
         if (characterProfile == null) characterProfile = new CharacterProfile();
+        if (questProgress == null) questProgress = new QuestProgress();
         if (bodyInjuries == null) {
             bodyInjuries = new String[6];
             bodyBandages = new boolean[6];
@@ -515,6 +520,7 @@ public class Player extends Entity implements Serializable {
 //			System.out.println(newItem);
 			itensColetados.add(newItem); // Se não for uma subclasse, adiciona diretamente
 		}
+		NPC.registerCollection(newItem.getNome(), 1);
 		iniciarAnimacaoColeta(newItem);
 	}
 
@@ -544,7 +550,13 @@ public class Player extends Entity implements Serializable {
 //			System.out.println(newItem);
 			frutasColetadas.add(newFruta); // Se não for uma subclasse, adiciona diretamente
 		}
+		NPC.registerCollection(newFruta.getNome(), 1);
 		iniciarAnimacaoColeta(newFruta);
+	}
+
+	public QuestProgress getQuestProgress() {
+		if (questProgress == null) questProgress = new QuestProgress();
+		return questProgress;
 	}
 
 	public void iniciarAnimacaoColeta(Item item) {
