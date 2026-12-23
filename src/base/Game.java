@@ -316,7 +316,10 @@ public class Game extends Canvas implements Runnable, KeyListener {
 				gameState = "MENUPRINCIPAL";
 				characterSelection = new CharacterSelection();
 			}
-		} else if (gameState.equals("PLAYER_NAME")) {\n\t\t\tif (playerNameEntry.isConfirmed()) { playerName = playerNameEntry.getName(); gameState = "SALVAR"; }\n\t\t\telse if (playerNameEntry.isCancelled()) { gameState = "CHARACTER_CREATOR"; playerNameEntry = new PlayerNameEntry(); }\n\t\t} else if (gameState == "MENUPRINCIPAL") {
+		} else if (gameState.equals("PLAYER_NAME")) {
+            if (playerNameEntry.isConfirmed()) { playerName = playerNameEntry.getName(); gameState = "SALVAR"; }
+            else if (playerNameEntry.isCancelled()) { gameState = "CHARACTER_CREATOR"; playerNameEntry = new PlayerNameEntry(); }
+        } else if (gameState == "MENUPRINCIPAL") {
 			menuPrincipal.tick();
 		} else if (gameState == "CARREGAR") {
 			menuCarregar.tick();
