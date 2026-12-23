@@ -23,17 +23,24 @@ public class MenuSalvar extends Menu {
 	public MenuSalvar() { super(options); }
 
 	public void tick() {
+		if (confirmOverwrite) {
+			if (up || down) {
+				up = false; down = false;
+				currentOption = 1 - currentOption;
+			}
+			if (!enter) return;
+			enter = false;
+			if (currentOption == 0) startNewSave(selectedSlot);
+			else {
+				confirmOverwrite = false;
+				currentOption = selectedSlot - 1;
+			}
+			return;
+		}
 		if (up) { up = false; currentOption = (currentOption + options.length - 1) % options.length; }
 		if (down) { down = false; currentOption = (currentOption + 1) % options.length; }
 		if (!enter) return;
 		enter = false;
-
-		if (confirmOverwrite) {
-			confirmOverwrite = false;
-			if (currentOption == 0) startNewSave(selectedSlot);
-			else currentOption = selectedSlot - 1;
-			return;
-		}
 
 		if (currentOption == 3) {
 			currentOption = 0;
@@ -54,7 +61,7 @@ public class MenuSalvar extends Menu {
 
 		if (GameSaveManager.slotHasAnySave(selectedSlot)) {
 			confirmOverwrite = true;
-			currentOption = 1; // ENTER confirma; setas alternam entre sim e não.
+			currentOption = 0;
 		} else {
 			startNewSave(selectedSlot);
 		}
