@@ -136,7 +136,11 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		initFrame();
 		this.addMouseListener(new MouseAdapter() {
 			public void mouseClicked(MouseEvent e) {
-				ui.mouseClicked(e);
+				if ("CHARACTER_CREATOR".equals(gameState)) {
+					characterSelection.mouseClicked(e.getX(), e.getY());
+				} else if (ui != null) {
+					ui.mouseClicked(e);
+				}
 			}
 		});
 		this.requestFocusInWindow();
