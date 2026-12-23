@@ -46,6 +46,9 @@ public class Load extends GameSaveManager {
 		}
 		if (savedPlayerName != null && !savedPlayerName.isEmpty()) Game.playerName = savedPlayerName;
 
+		// Saves antigos nao tem o arquivo do mundo; nesses casos o mundo e sorteado de novo.
+		entities.WorldState.load(new File(getFileName(String.valueOf(currentOption), ".world")));
+
 		String datFile = getFileName(String.valueOf(currentOption), ".dat");
 		if (!loadPlayerFromDat(datFile)) return false;
 		Tempo.timeElapsedSeconds = savedTime;

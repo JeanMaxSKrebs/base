@@ -95,6 +95,7 @@ public class Save extends GameSaveManager {
 		ensureSaveDirectoryExists();
 		// O .dat vai primeiro: o .txt so e atualizado se o estado do jogador foi gravado.
 		if (!saveDat(getFileName(checkpointType, ".dat"))) return false;
+		if (!entities.WorldState.save(new File(getFileName(checkpointType, ".world")))) return false;
 		return saveTxt(getFileName(checkpointType, ".txt"));
 	}
 

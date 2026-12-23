@@ -106,6 +106,9 @@ public class NPC extends Entity {
     }
 
     public static int catalogSize() { return CATALOGO.length; }
+    public int getCatalogId() { return catalogId; }
+    public boolean isMissaoAceita() { return missaoAceita; }
+    public void setMissaoAceita(boolean value) { missaoAceita = value; }
 
     private static BufferedImage criarSprite(String profissao) {
         BufferedImage image = new BufferedImage(36, 52, BufferedImage.TYPE_INT_ARGB);
