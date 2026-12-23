@@ -17,6 +17,9 @@ import world.World;
 public class NPC extends Entity {
     private static final Random RANDOM = new Random();
 
+    private static final String[] OBJ_TIPO = {"KILL","FRUIT","KILL","EXPLORE","FRUIT","EXPLORE","FRUIT","TALK","KILL","EXPLORE","KILL","TALK","KILL","FRUIT","FRUIT","FRUIT","EXPLORE","TALK","EXPLORE","FRUIT","TALK","EXPLORE","TALK","TALK","FRUIT","EXPLORE","KILL","EXPLORE","KILL","TALK","FRUIT","FRUIT","KILL","FRUIT","FRUIT","TALK","EXPLORE","FRUIT","FRUIT","KILL","FRUIT","TALK","EXPLORE","FRUIT","EXPLORE","TALK","FRUIT","TALK","KILL","FRUIT"};
+    private static final String[] OBJ_ALVO = {"","MACA","","","UVA","","BANANA","","","","","","","MORANGO","TOMATE","MELANCIA","","","","NOZ","","","","","UVA","","","","","","BANANA","MACA","","MORANGO","UVA","","","TOMATE","MELANCIA","","","","NOZ","","","","TOMATE","",""};
+    private static final int[] OBJ_META = {8,5,10,900,8,1200,6,3,12,1500,15,5,10,7,8,9,1800,4,2000,10,5,2200,4,4,12,2500,12,2800,15,5,10,8,6,10,10,1,1000,8,8,8,12,2,1200,10,1500,2,12,2,10,15};
     private static final String[][] CATALOGO = {
         {"Ambrósio","comerciante","O deposito foi saqueado. Ainda posso salvar o comercio desta ilha.","Recupere as caixas perdidas e encontre o mapa do antigo deposito.","Loja especial e desconto permanente."},
         {"Helena","medica","Meu abrigo esta ficando sem remedios. Cada minuto importa.","Encontre ervas medicinais e recupere o diario do meu irmao.","Kit medico e tratamento gratuito."},
@@ -75,6 +78,8 @@ public class NPC extends Entity {
     private final boolean diaria;
     private boolean missaoAceita;
     private int direction, think = 0;
+    private double ultimaX, ultimaY;
+    private boolean iniciouRastreamento;
 
     public NPC(int x, int y, String nome, String profissao) {
         this(x, y, -1, nome, profissao, "Vamos reconstruir este lugar.", "Converse comigo novamente para conhecer meu pedido.", "Recompensa a combinar.", false);
@@ -120,6 +125,45 @@ public class NPC extends Entity {
         return image;
     }
 
+    private String objetivoFormatado() {
+        String tipo=OBJ_TIPO[catalogId]; int meta=OBJ_META[catalogId];
+        if ("KILL".equals(tipo)) return "Derrote "+meta+" zumbis."; 
+        if ("FRUIT".equals(tipo)) return "Colete "+meta+" unidades de "+OBJ_ALVO[catalogId]+"."; 
+        if ("EXPLORE".equals(tipo)) return "Explore "+meta+" metros pelo mundo."; 
+        return "Converse com "+meta+" NPCs diferentes."; 
+    }
+    public static void registerKill() {
+        if(Game.player==null || Game.npcs==null)return;
+        for(NPC n:Game.npcs) if(n.catalogId>=0 && n.missaoAceita && !Game.player.getQuestProgress().isCompleted(n.catalogId) && "KILL".equals(OBJ_TIPO[n.catalogId])) Game.player.getQuestProgress().addProgress(n.catalogId,1);
+    }
+    public static void registerCollection(String name,int amount) {
+        if(Game.player==null || Game.npcs==null || name==null)return;
+        String item=name.trim().toUpperCase();
+        for(NPC n:Game.npcs) if(n.catalogId>=0 && n.missaoAceita && !Game.player.getQuestProgress().isCompleted(n.catalogId) && "FRUIT".equals(OBJ_TIPO[n.catalogId]) && OBJ_ALVO[n.catalogId].equals(item)) Game.player.getQuestProgress().addProgress(n.catalogId,amount);
+    }
+    public static void updateProgress() {
+        if(Game.player==null || Game.npcs==null)return;
+        for(NPC n:Game.npcs) {
+            if(n.catalogId<0 || !n.missaoAceita || Game.player.getQuestProgress().isCompleted(n.catalogId))continue;
+            if("EXPLORE".equals(OBJ_TIPO[n.catalogId])) {
+                double px=Game.player.getX(), py=Game.player.getY();
+                if(n.iniciouRastreamento) { double d=Math.abs(px-n.ultimaX)+Math.abs(py-n.ultimaY); if(d>0 && d<100) Game.player.getQuestProgress().addProgress(n.catalogId,(int)Math.round(d)); }
+                n.ultimaX=px; n.ultimaY=py; n.iniciouRastreamento=true;
+            }
+        }
+    }
+    private void registrarConversaComOutroNPC() {
+        if(Game.player==null || Game.npcs==null)return;
+        for(NPC n:Game.npcs) if(n!=this && n.catalogId>=0 && n.missaoAceita && !Game.player.getQuestProgress().isCompleted(n.catalogId) && "TALK".equals(OBJ_TIPO[n.catalogId])) Game.player.getQuestProgress().addProgress(n.catalogId,1);
+    }
+    private void concluirMissao() {
+        QuestProgress p=Game.player.getQuestProgress(); int id=catalogId;
+        if(p.getProgress(id)<OBJ_META[id])return;
+        p.complete(id); int moedas=diaria?15:40, xp=diaria?10:30;
+        p.addMoedas(moedas); p.addExperience(xp); Game.player.heal(diaria?5:12);
+        Game.player.stamine=Math.min(Player.maxStamine,Game.player.stamine+15);
+        Game.ambientMessage=nome+": missao concluida! +"+moedas+" moedas de missao, +"+xp+" XP.";
+    }
     @Override public void tick() {
         if (--think <= 0) { direction = RANDOM.nextInt(5); think = 45 + RANDOM.nextInt(100); }
         double nx=x, ny=y;
@@ -149,14 +193,14 @@ public class NPC extends Entity {
             if(d<best) { best=d; nearest=npc; }
         }
         if(nearest==null) return false;
-        String prefix = nearest.diaria ? "[TAREFA DIARIA] " : "[HISTORIA] ";
-        if (nearest.catalogId < 0) {
-            Game.ambientMessage=nearest.nome+": "+nearest.fala;
-        } else if (!nearest.missaoAceita) {
-            Game.ambientMessage=nearest.nome+": "+nearest.fala+" Missao: "+nearest.missao+" Recompensa: "+nearest.recompensa+" (E para aceitar)";
-            nearest.missaoAceita=true;
-        } else {
-            Game.ambientMessage=prefix+nearest.nome+": Objetivo registrado - "+nearest.missao;
+        nearest.registrarConversaComOutroNPC();
+        String prefix=nearest.diaria?"[DIARIA] ":"[HISTORIA] ";
+        if(nearest.catalogId<0) Game.ambientMessage=nearest.nome+": "+nearest.fala;
+        else {
+            QuestProgress p=Game.player.getQuestProgress(); int id=nearest.catalogId;
+            if(p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": voce ja concluiu esta missao.";
+            else if(!nearest.missaoAceita) { nearest.missaoAceita=true; p.accept(id); Game.ambientMessage=prefix+nearest.nome+": "+nearest.fala+" OBJETIVO: "+nearest.objetivoFormatado()+" Missao aceita!"; }
+            else { nearest.concluirMissao(); if(!p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": "+nearest.objetivoFormatado()+" Progresso: "+p.getProgress(id)+"/"+OBJ_META[id]+"."; }
         }
         Game.ambientMessageUntil=System.currentTimeMillis()+9000L;
         return true;
