@@ -157,23 +157,39 @@ public class GameSaveManager {
 	}
 
 	public static void checkAndInitializeSaveLoads() {
-		ensureSaveDirectoryExists(); // Garante que o diretório de saves existe
-
+		ensureSaveDirectoryExists();
 		for (int i = 0; i < saveLoads.length; i++) {
 			String strI = String.valueOf(i);
 			File file = new File(getFileName(strI, ".txt"));
-
+			saveExists[(slot - 1) * 3 + i] = file.exists()
+					&& new File(getFileName(strI, ".dat")).exists();
 			if (!file.exists()) {
-				saveLoads[i] = "Nunca acessado";
-				saveLoadsTempo[i] = "N/A"; // Exemplo de tempo de jogo não disponível
-//		            System.out.println("No save file found for slot " + (i + 1)); // Mensagem para debug
+				saveLoads[i] = "Vazio";
+				saveLoadsTempo[i] = "N/A";
 			} else {
 				updateSaveLoads(file, i);
-				if (!updateSaveLoadsTempo(file, i)) {
-					saveLoadsTempo[i] = "01/01/0001 00:01"; // Exemplo de tempo de jogo não disponível
-				}
+				if (!updateSaveLoadsTempo(file, i)) saveLoadsTempo[i] = "N/A";
 			}
 		}
+	}
+
+	public static boolean slotHasAnySave(int slotNumber) {
+		if (slotNumber < 1 || slotNumber > 3) return false;
+		File folder = new File("saves/" + slotNumber);
+		File name = new File(folder, "save_slot_" + slotNumber + "_name.txt");
+		if (name.exists()) return true;
+		String[] types = {"_User", "_AutoSaveEvery6Minutes", "_LastBed"};
+		for (String type : types) {
+			if (new File(folder, "save_slot_" + slotNumber + type + ".dat").exists()) return true;
+		}
+		return false;
+	}
+
+	public static boolean checkpointExists(int checkpointIndex) {
+		if (checkpointIndex < 0 || checkpointIndex > 2) return false;
+		String key = String.valueOf(checkpointIndex);
+		return new File(getFileName(key, ".txt")).exists()
+				&& new File(getFileName(key, ".dat")).exists();
 	}
 
 	// Métodos para atualizar saveLoads
