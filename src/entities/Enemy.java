@@ -5,6 +5,7 @@ import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 
 import base.Game;
+import entities.NPC;
 import world.Camera;
 import world.World;
 
@@ -110,7 +111,7 @@ public abstract class Enemy extends Entity {
 	}
 
 	public void destroySelf() {
-//		Game.entities.remove(this);
+		NPC.registerKill();
 		Game.enemies.remove(this);
 	}
 
