@@ -1,0 +1,10 @@
+package menu;
+import java.awt.*; import java.awt.event.KeyEvent; import base.Game;
+public class PlayerNameEntry {
+ private final StringBuilder name=new StringBuilder(); private boolean confirmed,cancelled;
+ public void keyTyped(char c){if(!Character.isISOControl(c)&&name.length()<16)name.append(c);}
+ public void keyPressed(int k){if(k==KeyEvent.VK_BACK_SPACE&&name.length()>0)name.deleteCharAt(name.length()-1);else if(k==KeyEvent.VK_ENTER&&name.toString().trim().length()>=2)confirmed=true;else if(k==KeyEvent.VK_ESCAPE)cancelled=true;}
+ public void mouseClicked(int x,int y){if(y>410&&y<500){if(x>610&&name.toString().trim().length()>=2)confirmed=true;else if(x<610)cancelled=true;}}
+ public boolean isConfirmed(){return confirmed;} public boolean isCancelled(){return cancelled;} public String getName(){return name.toString().trim();}
+ public void render(Graphics gg){Graphics2D g=(Graphics2D)gg.create();g.setColor(new Color(12,17,23));g.fillRect(0,0,1120,560);g.setColor(new Color(31,41,51));g.fillRoundRect(170,85,780,390,18,18);g.setColor(new Color(255,205,91));g.setFont(new Font("Monospaced",1,28));g.drawString("NOME DO SOBREVIVENTE",225,150);g.setColor(new Color(175,193,207));g.setFont(new Font("Monospaced",0,15));g.drawString("Digite como seu personagem sera conhecido.",230,205);g.setColor(new Color(13,20,27));g.fillRoundRect(230,245,660,75,8,8);g.setColor(Color.WHITE);g.setFont(new Font("Monospaced",1,24));g.drawString(name.length()==0?"Digite seu nome...":name.toString(),255,292);g.setFont(new Font("Monospaced",0,13));g.setColor(new Color(175,193,207));g.drawString("2 a 16 caracteres | BACKSPACE apaga",230,355);g.setFont(new Font("Monospaced",1,16));g.drawString("[ VOLTAR ]",300,440);g.setColor(name.toString().trim().length()>=2?new Color(140,220,160):Color.GRAY);g.drawString("[ CONFIRMAR ]",650,440);g.dispose();}
+}
