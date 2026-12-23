@@ -53,8 +53,8 @@ public class MenuPrincipal extends Menu {
 
 			if (options[currentOption].getNomePortugues() == "Novo Jogo") {
 				GameSaveManager.checkAndInitializeSaveNames();
-				Game.characterSelection = new CharacterSelection();
-				Game.gameState = "CHARACTER_CREATOR";
+                Game.worldCreation = new menu.WorldCreation();
+                Game.gameState = "WORLD_CREATOR";
 				Game.gameState2 = "MENUPRINCIPAL";
 
 			} else if (options[currentOption].getNomePortugues() == "Carregar") {
