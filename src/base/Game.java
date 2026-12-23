@@ -39,8 +39,6 @@ import menu.Inventory;
 import menu.CharacterSelection;
 import menu.WorldCreation;
 import menu.PlayerNameEntry;
-import menu.WorldCreation;
-import menu.PlayerNameEntry;
 import entities.CharacterProfile;
 import menu.MenuCarregar;
 import menu.MenuPause;
