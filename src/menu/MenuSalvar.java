@@ -67,6 +67,29 @@ public class MenuSalvar extends Menu {
 		}
 	}
 
+	/**
+	 * Inicia o Novo Jogo no primeiro save vazio, sem abrir a tela
+	 * intermediaria de confirmacao. Cada slot continua tendo seus
+	 * tres pontos de salvamento (manual, automatico e ultimo descanso).
+	 */
+	public void startNewGameInFirstAvailableSlot() {
+		GameSaveManager.checkAndInitializeSaveNames();
+		int freeSlot = 0;
+		for (int i = 1; i <= 3; i++) {
+			if (!GameSaveManager.slotHasAnySave(i)) {
+				freeSlot = i;
+				break;
+			}
+		}
+		if (freeSlot == 0) {
+			// Todos os slots estao ocupados: nao sobrescrever sem escolha.
+			Game.gameState2 = "MENUPRINCIPAL";
+			Game.gameState = "SALVAR";
+			return;
+		}
+		startNewSave(freeSlot);
+	}
+
 	private void startNewSave(int slot) {
 		GameSaveManager.setSlot(slot);
 		if (Game.player == null) {
