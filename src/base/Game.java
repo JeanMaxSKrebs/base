@@ -37,6 +37,8 @@ import graficos.ItemAnimation;
 import graficos.UI;
 import menu.Inventory;
 import menu.CharacterSelection;
+import menu.WorldCreation;
+import menu.PlayerNameEntry;
 import entities.CharacterProfile;
 import menu.MenuCarregar;
 import menu.MenuPause;
@@ -111,6 +113,9 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public MenuSalvar menuSalvar;
 	public MenuCarregar menuCarregar;
 	public static CharacterSelection characterSelection;
+	public static WorldCreation worldCreation = new WorldCreation();
+	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
+	public static String playerName = "Sobrevivente";
 	public static CharacterProfile pendingCharacterProfile;
 
 	public Inventory inventory;
@@ -311,7 +316,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 				gameState = "MENUPRINCIPAL";
 				characterSelection = new CharacterSelection();
 			}
-		} else if (gameState == "MENUPRINCIPAL") {
+		} else if (gameState.equals("PLAYER_NAME")) {\n\t\t\tif (playerNameEntry.isConfirmed()) { playerName = playerNameEntry.getName(); gameState = "SALVAR"; }\n\t\t\telse if (playerNameEntry.isCancelled()) { gameState = "CHARACTER_CREATOR"; playerNameEntry = new PlayerNameEntry(); }\n\t\t} else if (gameState == "MENUPRINCIPAL") {
 			menuPrincipal.tick();
 		} else if (gameState == "CARREGAR") {
 			menuCarregar.tick();
