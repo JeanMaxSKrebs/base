@@ -130,7 +130,7 @@ public class NPC extends Entity {
         String tipo=OBJ_TIPO[catalogId]; int meta=OBJ_META[catalogId];
         if ("KILL".equals(tipo)) return "Derrote "+meta+" zumbis."; 
         if ("FRUIT".equals(tipo)) return "Colete "+meta+" unidades de "+OBJ_ALVO[catalogId]+"."; 
-        if ("EXPLORE".equals(tipo)) return "Explore "+meta+" metros pelo mundo."; 
+        if ("EXPLORE".equals(tipo)) return "Explore "+meta+" unidades de distancia pelo mundo."; 
         return "Converse com "+meta+" NPCs diferentes."; 
     }
     public static void registerKill() {
@@ -222,8 +222,16 @@ public class NPC extends Entity {
         if(nearest.catalogId<0) Game.ambientMessage=nearest.nome+": "+nearest.fala;
         else {
             QuestProgress p=Game.player.getQuestProgress(); int id=nearest.catalogId;
-            if(p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": voce ja concluiu esta missao.";
-            else if(!nearest.missaoAceita) { nearest.missaoAceita=true; p.accept(id); Game.ambientMessage=prefix+nearest.nome+": "+nearest.fala+" OBJETIVO: "+nearest.objetivoFormatado()+" Missao aceita!"; }
+            if(p.isCompleted(id)) {
+                if(nearest.diaria && p.resetDailyIfReady(id)) {
+                    nearest.missaoAceita=false;
+                    Game.ambientMessage=prefix+nearest.nome+": sua tarefa diaria foi renovada. Fale comigo novamente para aceitar.";
+                } else {
+                    long restante=p.dailyMillisRemaining(id);
+                    long horas=(restante+3599999L)/3600000L;
+                    Game.ambientMessage=prefix+nearest.nome+": missao concluida. "+(nearest.diaria?"Volte em "+horas+" hora(s) para uma nova tarefa.":"Esta historia ja foi concluida.");
+                }
+            } else if(!nearest.missaoAceita) { nearest.missaoAceita=true; p.accept(id); Game.ambientMessage=prefix+nearest.nome+": "+nearest.fala+" OBJETIVO: "+nearest.objetivoFormatado()+" Missao aceita!"; }
             else { nearest.concluirMissao(); if(!p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": "+nearest.objetivoFormatado()+" Progresso: "+p.getProgress(id)+"/"+OBJ_META[id]+"."; }
         }
         Game.ambientMessageUntil=System.currentTimeMillis()+9000L;
