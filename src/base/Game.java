@@ -118,9 +118,6 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public static WorldCreation worldCreation = new WorldCreation();
 	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
 	public static String playerName = "Sobrevivente";
-	public static WorldCreation worldCreation = new WorldCreation();
-	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
-	public static String playerName = "Sobrevivente";
 	public static CharacterProfile pendingCharacterProfile;
 
 	public Inventory inventory;
