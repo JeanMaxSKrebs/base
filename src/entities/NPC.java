@@ -18,7 +18,7 @@ public class NPC extends Entity {
     private static final Random RANDOM = new Random();
 
     private static final String[] OBJ_TIPO = {"KILL","FRUIT","KILL","EXPLORE","FRUIT","EXPLORE","FRUIT","TALK","KILL","EXPLORE","KILL","TALK","KILL","FRUIT","FRUIT","FRUIT","EXPLORE","TALK","EXPLORE","FRUIT","TALK","EXPLORE","TALK","TALK","FRUIT","EXPLORE","KILL","EXPLORE","KILL","TALK","FRUIT","FRUIT","KILL","FRUIT","FRUIT","TALK","EXPLORE","FRUIT","FRUIT","KILL","FRUIT","TALK","EXPLORE","FRUIT","EXPLORE","TALK","FRUIT","TALK","KILL","FRUIT"};
-    private static final String[] OBJ_ALVO = {"","MACA","","","UVA","","BANANA","","","","","","","MORANGO","TOMATE","MELANCIA","","","","NOZ","","","","","UVA","","","","","","BANANA","MACA","","MORANGO","UVA","","","TOMATE","MELANCIA","","","","NOZ","","","","TOMATE","",""};
+    private static final String[] OBJ_ALVO = {"","MACA","","","UVA","","BANANA","","","","","","","MORANGO","TOMATE","MELANCIA","","","","NOZ","","","","","UVA","","","","","","BANANA","MACA","","MORANGO","UVA","","","TOMATE","MELANCIA","","","","NOZ","","","","TOMATE","","",""};
     private static final int[] OBJ_META = {8,5,10,900,8,1200,6,3,12,1500,15,5,10,7,8,9,1800,4,2000,10,5,2200,4,4,12,2500,12,2800,15,5,10,8,6,10,10,1,1000,8,8,8,12,2,1200,10,1500,2,12,2,10,15};
     private static final String[][] CATALOGO = {
         {"Ambrósio","comerciante","O deposito foi saqueado. Ainda posso salvar o comercio desta ilha.","Recupere as caixas perdidas e encontre o mapa do antigo deposito.","Loja especial e desconto permanente."},
