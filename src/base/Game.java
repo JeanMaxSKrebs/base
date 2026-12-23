@@ -254,6 +254,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 
 			for (int i = 0; i < animals.size(); i++) animals.get(i).tick();
 			for (int i = 0; i < npcs.size(); i++) npcs.get(i).tick();
+			NPC.updateProgress();
 
 			// movimentar enemies
 			for (int i = 0; i < enemies.size(); i++) {
