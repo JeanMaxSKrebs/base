@@ -176,12 +176,13 @@ public class NPC extends Entity {
         g.fillRoundRect(x, y, 300, 24 + Math.min(3, active) * 22, 10, 10);
         g.setFont(new java.awt.Font("Arial", java.awt.Font.BOLD, 11));
         g.setColor(new Color(255, 220, 100));
-        g.drawString("MISSOES ATIVAS", x + 10, y + 16);
+        g.drawString("MISSOES | Moedas: " + p.getMoedas() + " | XP: " + p.getExperience(), x + 10, y + 16);
         for (NPC n : Game.npcs) {
             if (n.catalogId < 0 || !p.isAccepted(n.catalogId) || p.isCompleted(n.catalogId)) continue;
             if (shown >= 3) break;
             int id = n.catalogId;
-            String line = n.nome + ": " + p.getProgress(id) + "/" + OBJ_META[id] + " - " + OBJ_TIPO[id];
+            String tipo = "KILL".equals(OBJ_TIPO[id]) ? "Zumbis" : "FRUIT".equals(OBJ_TIPO[id]) ? OBJ_ALVO[id] : "EXPLORE".equals(OBJ_TIPO[id]) ? "Exploracao" : "Conversas";
+            String line = n.nome + ": " + Math.min(p.getProgress(id), OBJ_META[id]) + "/" + OBJ_META[id] + " " + tipo;
             g.setColor(Color.WHITE);
             g.setFont(new java.awt.Font("Arial", java.awt.Font.PLAIN, 10));
             g.drawString(line, x + 10, y + 35 + shown * 22);
@@ -232,7 +233,7 @@ public class NPC extends Entity {
                     Game.ambientMessage=prefix+nearest.nome+": missao concluida. "+(nearest.diaria?"Volte em "+horas+" hora(s) para uma nova tarefa.":"Esta historia ja foi concluida.");
                 }
             } else if(!nearest.missaoAceita) { nearest.missaoAceita=true; p.accept(id); Game.ambientMessage=prefix+nearest.nome+": "+nearest.fala+" OBJETIVO: "+nearest.objetivoFormatado()+" Missao aceita!"; }
-            else { nearest.concluirMissao(); if(!p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": "+nearest.objetivoFormatado()+" Progresso: "+p.getProgress(id)+"/"+OBJ_META[id]+"."; }
+            else { nearest.concluirMissao(); if(!p.isCompleted(id)) Game.ambientMessage=prefix+nearest.nome+": "+nearest.objetivoFormatado()+" Progresso: "+Math.min(p.getProgress(id),OBJ_META[id])+"/"+OBJ_META[id]+"."; }
         }
         Game.ambientMessageUntil=System.currentTimeMillis()+9000L;
         return true;
