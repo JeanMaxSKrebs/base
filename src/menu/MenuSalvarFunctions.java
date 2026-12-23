@@ -33,29 +33,20 @@ public class MenuSalvarFunctions {
 	}
 
 	public static void showInputDialogNewSave(int currentOption) {
-		String saveName = JOptionPane.showInputDialog("Digite o nome do arquivo de salvamento:");
-
-		if (saveName != null && !saveName.trim().isEmpty()) {
-			if (saveName.trim().length() > 3) {
-
-				saveName = saveName.trim();
-				Save.initializeSavesForSlot();
-				Save.addSaveName(saveName);
-				GameSaveManager.saveNames[currentOption] = saveName;
-				for (int i = 1; i <= 3; i++) {
-					if (i == GameSaveManager.slot) {
-						GameSaveManager.saveExists[currentOption * i] = true;
-						GameSaveManager.saveExists[currentOption * i + 1] = true;
-						GameSaveManager.saveExists[currentOption * i + 2] = true;
-					}
-				}
-			} else {
-				return;
-			}
-		} else {
-			return;
-		}		
-	}
+        // Reutiliza o nome escolhido na tela de identidade do sobrevivente.
+        String saveName = Game.playerName == null ? "Sobrevivente" : Game.playerName.trim();
+        if (saveName.length() < 2) saveName = "Sobrevivente";
+        Save.initializeSavesForSlot();
+        Save.addSaveName(saveName);
+        GameSaveManager.saveNames[currentOption] = saveName;
+        for (int i = 1; i <= 3; i++) {
+            if (i == GameSaveManager.slot) {
+                GameSaveManager.saveExists[currentOption * i] = true;
+                GameSaveManager.saveExists[currentOption * i + 1] = true;
+                GameSaveManager.saveExists[currentOption * i + 2] = true;
+            }
+        }
+    }
 
 	public static void showInputDialogNewSaveOverwritten(int currentOption) {
 		 int response = JOptionPane.showConfirmDialog(null,
