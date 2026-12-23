@@ -204,6 +204,11 @@ public class Player extends Entity implements Serializable {
 
 	private static Player instance;
 
+	// Preenchidos ao ler um save; usados por updateFrom().
+	private transient boolean savedPositionAvailable;
+	private transient double savedX, savedY;
+	private transient int savedNivel, savedPremium;
+
 	private Player() {
 
 	}
@@ -243,20 +248,25 @@ public class Player extends Entity implements Serializable {
 		} else {
 			frutasColetadas = new ArrayList<>(); // Ou inicialize com sua implementação padrão
 		}
-		System.out.println("////////////// comeco");
-
-		System.out.println("instance");
-		System.out.println(instance);
-		System.out.println("hasBagpack");
-		System.out.println(hasBagpack);
 		setHasBagpack(instance.hasBagpack);
-		
-
-		System.out.println("other.hasBagpack");
-		System.out.println(instance.hasBagpack);
-		System.out.println("hasBagpack");
-		System.out.println(hasBagpack);
-		System.out.println("////////////// fim");
+		balas = instance.balas;
+		characterProfile = instance.characterProfile == null ? new CharacterProfile()
+				: new CharacterProfile(instance.characterProfile);
+		bodyInjuries = instance.bodyInjuries == null ? new String[6] : instance.bodyInjuries.clone();
+		bodyBandages = instance.bodyBandages == null ? new boolean[6] : instance.bodyBandages.clone();
+		cleanliness = instance.cleanliness;
+		infected = instance.infected;
+		if (instance.savedPositionAvailable) {
+			nivel = instance.savedNivel;
+			premium = instance.savedPremium;
+			// So volta para a posicao salva se ela ainda for um piso livre no mapa.
+			int centerX = (int) instance.savedX + 32;
+			int centerY = (int) instance.savedY + 48;
+			if (World.isFree(centerX, centerY)) {
+				x = instance.savedX;
+				y = instance.savedY;
+			}
+		}
 
 	}
     // Outros campos e métodos da classe Player
@@ -275,6 +285,13 @@ public class Player extends Entity implements Serializable {
         for (Comida comida : comidasColetadas) {
             oos.writeObject(comida);
         }
+        // Dados extras (versao 2): posicao e progresso guardados em campos
+        // que a serializacao padrao nao alcanca (Entity e campos estaticos).
+        oos.writeInt(2);
+        oos.writeDouble(x);
+        oos.writeDouble(y);
+        oos.writeInt(nivel);
+        oos.writeInt(premium);
     }
 	//serialização de arrays ler 
     private void readObject(ObjectInputStream ois) throws IOException, ClassNotFoundException {
@@ -301,6 +318,19 @@ public class Player extends Entity implements Serializable {
         comidasColetadas = new ArrayList<>(comidasSize);
         for (int i = 0; i < comidasSize; i++) {
             comidasColetadas.add((Comida) ois.readObject());
+        }
+        savedPositionAvailable = false;
+        try {
+            int extrasVersion = ois.readInt();
+            if (extrasVersion >= 2) {
+                savedX = ois.readDouble();
+                savedY = ois.readDouble();
+                savedNivel = ois.readInt();
+                savedPremium = ois.readInt();
+                savedPositionAvailable = true;
+            }
+        } catch (java.io.EOFException | java.io.OptionalDataException e) {
+            // Save antigo, gravado antes de a posicao ser guardada.
         }
         // Recarrega os sprites originais ao abrir um save antigo.
         carregarSpritesOriginais();

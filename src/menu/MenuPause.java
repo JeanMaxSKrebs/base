@@ -19,7 +19,8 @@ import world.World;
 
 public class MenuPause extends Menu {
 //	new Option("Salvar", "Save Game"),
-	public static final Option[] options = { new Option("Continuar", "Continue"), new Option("Carregar", "Load Game"),
+	public static final Option[] options = { new Option("Continuar", "Continue"), new Option("Salvar", "Save Game"),
+			new Option("Carregar", "Load Game"),
 		 new Option("Opções", "Options"), new Option("Status", "Status"),
 			new Option("Voltar ao Menu Principal", "Go Back to Main Menu") };
 
@@ -63,8 +64,16 @@ public class MenuPause extends Menu {
 			if (options[currentOption].getNomePortugues() == "Continuar") {
 				Game.previousGameState = Game.gameState;
 				Game.gameState = "NORMAL";
+			} else if (options[currentOption].getNomePortugues() == "Salvar") {
+				boolean saved = base.save.Save.updateSaveUser();
+				Game.previousGameState = Game.gameState;
+				Game.gameState = "NORMAL";
+				Game.showMessage(saved ? "Jogo salvo." : "Nao foi possivel salvar o jogo.");
 			} else if (options[currentOption].getNomePortugues() == "Carregar") {
 				Game.previousGameState = Game.gameState;
+				// Ao voltar da tela de carregar, a lista de saves abre em modo "carregar",
+				// e nao em modo "novo jogo" (que poderia apagar um save).
+				Game.gameState2 = "CARREGAR";
 				Game.gameState = "CARREGAR";
 				GameSaveManager.checkAndInitializeSaveLoads();
 				
@@ -104,21 +113,15 @@ public class MenuPause extends Menu {
 
 		int spacingRows = 60;
 
-		g.drawString("Continuar", larguraDesejadaUMTERCO, alturaDesejadaUMTERCO + spacingRows * 1);
-		g.drawString("Carregar", larguraDesejadaUMTERCO, alturaDesejadaUMTERCO + spacingRows * 2);
-		g.drawString("Opções", larguraDesejadaUMTERCO, alturaDesejadaUMTERCO + spacingRows * 3);
-		g.drawString("Status do Jogo", larguraDesejadaUMTERCO, alturaDesejadaUMTERCO + spacingRows * 4);
+		String[] rows = { "Continuar", "Salvar", "Carregar", "Opções", "Status do Jogo" };
+		for (int i = 0; i < rows.length; i++) {
+			int rowY = alturaDesejadaUMTERCO + spacingRows * i + 20;
+			g.drawString(rows[i], larguraDesejadaUMTERCO, rowY);
+			if (currentOption == i) g.drawString(" > ", larguraDesejadaUMTERCO - 50, rowY);
+		}
 		g.drawString("Voltar ao Menu Principal", larguraDesejada/2+60, ((alturaDesejada) - 30));
 
-		if (options[currentOption].getNomePortugues() == "Continuar") {
-			g.drawString(" > ", larguraDesejadaUMTERCO - 50, alturaDesejadaUMTERCO + spacingRows * 1);
-		} else if (options[currentOption].getNomePortugues() == "Carregar") {
-			g.drawString(" > ", larguraDesejadaUMTERCO - 50, alturaDesejadaUMTERCO + spacingRows * 2);
-		} else if (options[currentOption].getNomePortugues() == "Opções") {
-			g.drawString(" > ", larguraDesejadaUMTERCO - 50, alturaDesejadaUMTERCO + spacingRows * 3);
-		} else if (options[currentOption].getNomePortugues() == "Status") {
-			g.drawString(" > ", larguraDesejadaUMTERCO - 50, alturaDesejadaUMTERCO + spacingRows * 4);
-		} else if (options[currentOption].getNomePortugues() == "Voltar ao Menu Principal") {
+		if (options[currentOption].getNomePortugues() == "Voltar ao Menu Principal") {
 			g.drawString(" > ", larguraDesejada/2+60-50, ((alturaDesejada) - 30));
 		}
 

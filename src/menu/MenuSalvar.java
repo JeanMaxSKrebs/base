@@ -99,6 +99,8 @@ public class MenuSalvar extends Menu {
 		if (Game.pendingCharacterProfile != null)
 			Game.player.setCharacterProfile(Game.pendingCharacterProfile);
 		GameSaveManager.saveNames[slot - 1] = Game.playerName;
+		tempo.Tempo.timeElapsedSeconds = 0;
+		GameSaveManager.resetAutoSaveTimer();
 		Save.initializeSavesForSlot();
 		Save.addSaveName(Game.playerName);
 		Game.gameState2 = "MENUPRINCIPAL";

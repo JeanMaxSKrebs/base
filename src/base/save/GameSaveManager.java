@@ -266,10 +266,23 @@ public class GameSaveManager {
 		return new String(decodedBytes, StandardCharsets.UTF_8);
 	}
 
+	public static final long AUTOSAVE_INTERVAL_TICKS = 60L * 60L * 6L;
+	private static long lastAutoSaveBucket = 0;
+
+	/** Chamar ao iniciar ou carregar um jogo, para o autosave contar a partir do tempo atual. */
+	public static void resetAutoSaveTimer() {
+		lastAutoSaveBucket = Tempo.timeElapsedSeconds / AUTOSAVE_INTERVAL_TICKS;
+	}
+
 	public static void tick() {
 
-		if (Tempo.isTimeToAutoSave()) {
-			Save.updateSaveAutoSaveEvery6Minutes();
+		if (slot < 1 || slot > slotPlayer || Game.player == null) return;
+		// 21600 ticks = 6 horas de jogo = 6 minutos reais a 60 ticks por segundo.
+		long bucket = Tempo.timeElapsedSeconds / AUTOSAVE_INTERVAL_TICKS;
+		if (bucket == lastAutoSaveBucket) return;
+		lastAutoSaveBucket = bucket;
+		if (bucket > 0 && Save.updateSaveAutoSaveEvery6Minutes()) {
+			Game.showMessage("Jogo salvo automaticamente.");
 		}
 	}
 

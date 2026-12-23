@@ -20,10 +20,11 @@ import world.World;
  * com o visual 2D do jogo, sem componentes Swing externos.
  */
 public class WorldCreation {
-    private final String[] maps = {"INICIAL2", "INICIAL", "fase1", "fase2", "fase3", "fase4", "fase5"};
+    private final String[] maps = {"INICIAL2", "INICIAL", "fase1", "fase2", "fase3", "fase4", "fase5", "fase6", "fase7", "fase8"};
     private final String[] names = {
         "REFUGIO INICIAL", "ILHA VERDE", "FLORESTA ANTIGA",
-        "TERRAS SOMBRIAS", "VALE PERDIDO", "REGIAO GELADA", "TERRAS FINAIS"
+        "TERRAS SOMBRIAS", "VALE PERDIDO", "REGIAO GELADA", "TERRAS FINAIS",
+        "LABIRINTO", "CIDADE ABANDONADA", "CAVERNAS"
     };
     private final String[] descriptions = {
         "Um pequeno abrigo para recomecar a vida.",
@@ -32,7 +33,10 @@ public class WorldCreation {
         "Uma regiao perigosa tomada pela escuridao.",
         "Explore ruinas e descubra caminhos esquecidos.",
         "Frio intenso e pouca chance de sobrevivencia.",
-        "O maior desafio espera por voce neste lugar."
+        "O maior desafio espera por voce neste lugar.",
+        "Corredores estreitos onde e facil se perder.",
+        "Casas trancadas e ruas tomadas por zumbis.",
+        "Tuneis escuros e saloes abertos debaixo da terra."
     };
 
     private int selected;

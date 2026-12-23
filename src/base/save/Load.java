@@ -49,6 +49,7 @@ public class Load extends GameSaveManager {
 		String datFile = getFileName(String.valueOf(currentOption), ".dat");
 		if (!loadPlayerFromDat(datFile)) return false;
 		Tempo.timeElapsedSeconds = savedTime;
+		resetAutoSaveTimer();
 		return true;
 	}
 

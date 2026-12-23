@@ -385,6 +385,10 @@ public class World {
 		Game.itens = new ArrayList<Item>();
 		Game.frutas = new ArrayList<Fruta>();
 		Game.enemies = new ArrayList<Enemy>();
+		// Sem isto, cada reinicio ou carregamento somava mais 50 arvores ao mapa.
+		Game.arvores = new ArrayList<Arvore>();
+		Game.comidas = new ArrayList<entities.itens.comidas.Comida>();
+		Game.itemAnimations = new ArrayList<graficos.ItemAnimation>();
 		Game.animals = new ArrayList<Animal>();
 		Game.npcs = new ArrayList<NPC>();
 		Game.spritesheet = new Spritesheet("/spritesheet.png");
@@ -418,7 +422,7 @@ public class World {
 
     public static World getInstance() {
         if (instance == null) {
-            instance = new World();
+            instance = Game.world;
         }
         return instance;
     }

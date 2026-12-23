@@ -34,6 +34,7 @@ import entities.itens.Item;
 import entities.itens.comidas.Comida;
 import entities.itens.comidas.frutas.Fruta;
 import graficos.ItemAnimation;
+import graficos.Minimap;
 import graficos.UI;
 import menu.Inventory;
 import menu.CharacterSelection;
@@ -111,7 +112,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 	public MenuPrincipal menuPrincipal;
 	public MenuPause menuPause;
 	public MenuSalvar menuSalvar;
-	public MenuCarregar menuCarregar;
+	public static MenuCarregar menuCarregar;
 	public static CharacterSelection characterSelection;
 	public static WorldCreation worldCreation = new WorldCreation();
 	public static PlayerNameEntry playerNameEntry = new PlayerNameEntry();
@@ -225,6 +226,12 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		}
 	}
 
+	/** Mostra um aviso curto na faixa inferior da tela. */
+	public static void showMessage(String message) {
+		ambientMessage = message;
+		ambientMessageUntil = System.currentTimeMillis() + 2000L;
+	}
+
 	public static void main(String[] args) {
 		Game game = new Game();
 		game.start();
@@ -240,6 +247,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 
 		if (gameState == "NORMAL") {
 			tempo.tick();
+			GameSaveManager.tick();
 
 			// colocar entidades na tela
 			for (int i = 0; i < entities.size(); i++) {
@@ -309,7 +317,6 @@ public class Game extends Canvas implements Runnable, KeyListener {
 				World.restartGame(newWorld);
 
 			}
-			GameSaveManager.tick();
 
 		} else if (gameState.equals("WORLD_CREATOR")) {
             if (worldCreation.isConfirmed()) {
@@ -426,6 +433,7 @@ public class Game extends Canvas implements Runnable, KeyListener {
 		}
 
 		ui.render(g);
+		if (gameState == "NORMAL") Minimap.render(g);
 		NPC.renderQuestLog(g);
 		if (ambientMessage != null && !ambientMessage.isEmpty() && System.currentTimeMillis() < ambientMessageUntil) {
 			g.setColor(new Color(0, 0, 0, 190));
@@ -694,7 +702,10 @@ public class Game extends Canvas implements Runnable, KeyListener {
 			}
 			
 			if (e.getKeyCode() == KeyEvent.VK_O) {
-				Save.updateSaveUser();
+				showMessage(Save.updateSaveUser() ? "Jogo salvo." : "Nao foi possivel salvar o jogo.");
+			}
+			if (e.getKeyCode() == KeyEvent.VK_M) {
+				Minimap.visible = !Minimap.visible;
 			}
 
 			if (e.getKeyCode() == KeyEvent.VK_R) {
