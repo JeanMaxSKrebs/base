@@ -122,11 +122,15 @@ public class World {
 
 	/** Povoa o mapa com sobreviventes e animais sem precisar de arquivos extras. */
 	private void spawnAmbientEntities() {
-		spawnNPC("Marta", "comerciante");
-		spawnNPC("Joao", "agricultor");
-		spawnNPC("Dra. Ana", "medica");
-		spawnNPC("Carlos", "sobrevivente");
-		spawnNPC("Lia", "exploradora");
+		// Substitui os cinco NPCs temporarios por todo o elenco definitivo.
+		for (int i = 0; i < NPC.catalogSize(); i++) {
+			int[] pos = randomFreePosition();
+			if (pos == null) {
+				System.out.println("Nao foi possivel posicionar o NPC " + i);
+				continue;
+			}
+			Game.npcs.add(new NPC(pos[0], pos[1], i));
+		}
 		String[] especies = { "galinha", "veado", "vaca", "coelho" };
 		for (int i = 0; i < 16; i++) {
 			int[] pos = randomFreePosition();
