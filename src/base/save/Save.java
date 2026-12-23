@@ -54,6 +54,10 @@ public class Save extends GameSaveManager {
 			writer.newLine();
 			writer.write("Tempo Total de Jogo: " + currentGameTimeString);
 			writer.newLine();
+			writer.write("Mundo: " + Game.ILHA);
+			writer.newLine();
+			writer.write("Personagem: " + (Game.playerName == null ? "Sobrevivente" : Game.playerName));
+			writer.newLine();
 
 //	        System.out.println("Save successful.");
 		} catch (IOException e) {
