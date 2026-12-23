@@ -4,44 +4,47 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import javax.imageio.ImageIO;
+import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 
 import base.Game;
 import entities.CharacterProfile;
 
-/**
- * Tela inicial de criacao do sobrevivente.
- * A tela guarda os parametros; os sprites modulares serao ligados quando
- * houver folhas de partes do corpo separadas e alinhadas.
- */
+/** Editor visual do sobrevivente, usando o atlas original res/perso.png. */
 public class CharacterSelection {
     private final CharacterProfile profile = new CharacterProfile();
     private BufferedImage previewSprite;
     private int selected = 0;
-
-    public CharacterSelection() {
-        try {
-            java.net.URL url = CharacterSelection.class.getResource("/spritesheet_Player.png");
-            if (url == null) url = CharacterSelection.class.getResource("/spritesheet.png");
-            if (url != null) {
-                BufferedImage sheet = ImageIO.read(url);
-                if (sheet != null && sheet.getWidth() >= 112 && sheet.getHeight() >= 112)
-                    previewSprite = sheet.getSubimage(0, 0, 112, 112);
-            }
-        } catch (IOException e) {
-            System.err.println("Nao foi possivel carregar preview do personagem: " + e.getMessage());
-        }
-    }
     private boolean confirmed;
     private boolean cancelled;
 
     private static final String[] OPTIONS = {
-        "Tipo de corpo", "Tom de pele", "Cabelo", "Cor do cabelo",
-        "Cor da camisa", "Cor da calca"
+        "Tipo de corpo", "Tom de pele", "Cabelo",
+        "Cor do cabelo", "Cor da camisa", "Cor da calca"
     };
+
+    public CharacterSelection() {
+        try {
+            java.io.InputStream in = CharacterSelection.class.getResourceAsStream("/perso.png");
+            if (in != null) {
+                try {
+                    BufferedImage atlas = ImageIO.read(in);
+                    // Primeiro boneco do painel CORPO BASE (NU), frente/parado.
+                    if (atlas != null && atlas.getWidth() >= 150 && atlas.getHeight() >= 145) {
+                        previewSprite = atlas.getSubimage(90, 59, 60, 68);
+                    }
+                } finally {
+                    in.close();
+                }
+            } else {
+                System.err.println("Arquivo /perso.png nao encontrado em res/perso.png");
+            }
+        } catch (Exception e) {
+            System.err.println("Erro ao carregar /perso.png: " + e.getMessage());
+        }
+    }
 
     public void keyPressed(int keyCode) {
         if (keyCode == KeyEvent.VK_UP || keyCode == KeyEvent.VK_W) {
@@ -56,6 +59,22 @@ public class CharacterSelection {
             confirmed = true;
         } else if (keyCode == KeyEvent.VK_ESCAPE) {
             cancelled = true;
+        }
+    }
+
+    public void mouseClicked(int mouseX, int mouseY) {
+        for (int i = 0; i < OPTIONS.length; i++) {
+            int top = 174 + i * 55;
+            if (mouseX >= 475 && mouseX <= 1045 && mouseY >= top && mouseY <= top + 46) {
+                selected = i;
+                if (mouseX >= 915 && mouseX < 950) changeSelected(-1);
+                else if (mouseX >= 1010) changeSelected(1);
+                return;
+            }
+        }
+        if (mouseY >= 480 && mouseY <= 535) {
+            if (mouseX >= 760) confirmed = true;
+            else if (mouseX >= 475) cancelled = true;
         }
     }
 
@@ -79,63 +98,88 @@ public class CharacterSelection {
         Graphics2D g = (Graphics2D) graphics.create();
         int w = Game.getWIDTH();
         int h = Game.getHEIGHT();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        g.setColor(new Color(13, 17, 22));
+        g.setColor(new Color(12, 17, 23));
         g.fillRect(0, 0, w, h);
-        g.setColor(new Color(38, 48, 58));
-        g.fillRoundRect(35, 35, w - 70, h - 70, 22, 22);
+        g.setColor(new Color(31, 41, 51));
+        g.fillRoundRect(28, 22, w - 56, h - 44, 22, 22);
 
         g.setColor(Color.WHITE);
-        g.setFont(new Font("Arial", Font.BOLD, 34));
-        g.drawString("CRIAR SOBREVIVENTE", 75, 92);
-        g.setFont(new Font("Arial", Font.PLAIN, 16));
-        g.setColor(new Color(190, 200, 210));
-        g.drawString("Setas: escolher e alterar  |  ENTER: confirmar  |  ESC: voltar", 78, 124);
+        g.setFont(new Font("Arial", Font.BOLD, 31));
+        g.drawString("CRIAR SOBREVIVENTE", 62, 68);
+        g.setColor(new Color(174, 190, 204));
+        g.setFont(new Font("Arial", Font.PLAIN, 14));
+        g.drawString("PERSONALIZE A APARENCIA | SETAS OU CLIQUE PARA ALTERAR", 64, 94);
 
-        drawPreview(g, 220, 190);
+        drawPreview(g);
 
-        g.setFont(new Font("Arial", Font.BOLD, 22));
+        g.setColor(new Color(13, 20, 27));
+        g.fillRoundRect(450, 119, 620, 390, 16, 16);
+        g.setColor(new Color(255, 205, 91));
+        g.setFont(new Font("Arial", Font.BOLD, 19));
+        g.drawString("APARENCIA DO SOBREVIVENTE", 478, 151);
+
         for (int i = 0; i < OPTIONS.length; i++) {
-            int y = 205 + i * 48;
-            g.setColor(i == selected ? new Color(255, 211, 92) : Color.WHITE);
-            g.drawString((i == selected ? "> " : "  ") + OPTIONS[i], 520, y);
-            g.setColor(new Color(190, 200, 210));
-            g.drawString(getValue(i), 760, y);
+            int top = 174 + i * 55;
+            boolean active = i == selected;
+            g.setColor(active ? new Color(68, 82, 94) : new Color(39, 51, 62));
+            g.fillRoundRect(475, top, 570, 46, 10, 10);
+            g.setColor(active ? new Color(255, 211, 92) : Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 17));
+            g.drawString((active ? ">  " : "   ") + OPTIONS[i], 493, top + 28);
+            g.setColor(new Color(177, 194, 207));
+            g.setFont(new Font("Arial", Font.BOLD, 19));
+            g.drawString("<", 920, top + 29);
+            g.drawString(getValue(i), 950, top + 28);
+            g.drawString(">", 1020, top + 29);
         }
 
         g.setColor(new Color(140, 220, 160));
-        g.setFont(new Font("Arial", Font.BOLD, 18));
-        g.drawString("ENTER para continuar para a escolha do save", 520, 510);
+        g.setFont(new Font("Arial", Font.BOLD, 15));
+        g.drawString("ENTER: continuar", 478, 493);
+        g.setColor(new Color(175, 190, 204));
+        g.drawString("ESC: voltar", 478, 518);
+        g.setColor(new Color(255, 211, 92));
+        g.drawString("Clique em < ou > para trocar", 760, 518);
         g.dispose();
+    }
+
+    private void drawPreview(Graphics2D g) {
+        g.setColor(new Color(13, 20, 27));
+        g.fillRoundRect(62, 119, 355, 390, 16, 16);
+        g.setColor(new Color(255, 205, 91));
+        g.setFont(new Font("Arial", Font.BOLD, 19));
+        g.drawString("PREVIA DO PERSONAGEM", 88, 151);
+        g.setColor(new Color(40, 53, 64));
+        g.fillRoundRect(112, 169, 255, 280, 14, 14);
+
+        if (previewSprite != null) {
+            int dw = 198, dh = 224;
+            g.drawImage(previewSprite, 112 + (255 - dw) / 2, 190, dw, dh, null);
+        } else {
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 15));
+            g.drawString("Imagem nao encontrada:", 130, 285);
+            g.drawString("res/perso.png", 160, 310);
+        }
+
+        g.setColor(new Color(190, 204, 216));
+        g.setFont(new Font("Arial", Font.PLAIN, 13));
+        g.drawString("VISTA: FRENTE | PARADO", 128, 475);
+        g.drawString("Atlas original do personagem", 125, 495);
     }
 
     private String getValue(int option) {
         switch (option) {
             case 0: return profile.describeBodyType();
             case 1: return "Tom " + (profile.getSkinTone() + 1);
-            case 2: return new String[] { "Curto", "Medio", "Longo", "Careca", "Cacheado", "Raspado", "Baguncado" }[profile.getHairStyle()];
+            case 2: return new String[] {"Curto", "Medio", "Longo", "Careca",
+                "Cacheado", "Raspado", "Baguncado"}[profile.getHairStyle()];
             case 3: return "Cor " + (profile.getHairColor() + 1);
             case 4: return "Cor " + (profile.getShirtColor() + 1);
             case 5: return "Cor " + (profile.getPantsColor() + 1);
             default: return "";
         }
     }
-
-    private void drawPreview(Graphics2D g, int centerX, int top) {
-        g.setColor(new Color(20, 24, 28));
-        g.fillRoundRect(centerX - 85, top - 12, 170, 310, 18, 18);
-        if (previewSprite != null) {
-            int previewWidth = profile.getBodyType() == 1 ? 82 : profile.getBodyType() == 2 ? 116 : 98;
-            g.drawImage(previewSprite, centerX - previewWidth / 2, top + 38,
-                    previewWidth, 174, null);
-            g.setColor(new Color(190, 200, 210));
-            g.setFont(new Font("Arial", Font.PLAIN, 13));
-            g.drawString("PREVIA DO SPRITE HUMANO", centerX - 78, top + 245);
-        } else {
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, 15));
-            g.drawString("Sprite original indisponivel", centerX - 76, top + 120);
-        }
-    }
-
 }
